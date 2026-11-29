@@ -314,6 +314,7 @@ function Window:_refreshAero()
    or ("reefFish UI  ·  "..Lib.Version)
  end
  if self._aeroBubbles then self._aeroBubbles.Visible=on end
+ if self._aeroShadow then self._aeroShadow.Visible=on end
  if self._aeroFooter then self._aeroFooter.Visible=on end
  if self.content then self.content.BackgroundTransparency=on and 0 or 1 end
  if self._aeroNavMark then self._aeroNavMark.Visible=on end
@@ -532,6 +533,12 @@ function Window:_viewport()
  local camera=workspace.CurrentCamera
  return camera and camera.ViewportSize or Vector2.new(1280,720)
 end
+function Window:_syncAeroShadow()
+ if not (self._aeroShadow and self.root) then return end
+ local pos=self.root.Position
+ self._aeroShadow.Position=UDim2.new(pos.X.Scale,pos.X.Offset+5,pos.Y.Scale,pos.Y.Offset+8)
+ self._aeroShadow.Size=self.root.Size
+end
 function Window:_clampPosition()
  if self.destroyed or not self.root then return end
  local viewport=self:_viewport()
@@ -545,6 +552,7 @@ function Window:_clampPosition()
   math.floor(math.clamp(x,margin,maxX)+.5),
   math.floor(math.clamp(y,margin,maxY)+.5)
  )
+ self:_syncAeroShadow()
 end
 function Window:_layout()
  if self.destroyed or not self.root then return end
@@ -556,6 +564,7 @@ function Window:_layout()
  self.height=math.clamp(self.requestedHeight,math.min(250,maxHeight),maxHeight)
  local shownHeight=self.minimized and (Design.height.header+self.borderThickness*2) or self.height
  self.root.Size=UDim2.fromOffset(self.width,shownHeight)
+ self:_syncAeroShadow()
  if self.nav and self.content then
   local compact=self.width<420
   self._compactNav=compact
@@ -2438,6 +2447,17 @@ function Lib:CreateWindow(o)
  w._registry=registry
  registry.__reefFishWindow=w
  w.screen=make("ScreenGui",{Name="reefFishUI",ResetOnSpawn=false,IgnoreGuiInset=true,ZIndexBehavior=Enum.ZIndexBehavior.Sibling},parent)
+ -- A single soft silhouette gives the window depth without blur or per-frame effects.
+ w._aeroShadow=make("Frame",{
+  Name="AeroShadow",Size=UDim2.fromOffset(w.width,w.height),
+  Position=UDim2.new(.5,-w.width/2+5,.5,-w.height/2+8),
+  BackgroundColor3=Color3.fromRGB(8,54,81),BackgroundTransparency=.54,
+  BorderSizePixel=0,Active=false,Visible=w.themeName=="Aero",ZIndex=1
+ },w.screen)
+ round(w._aeroShadow,24)
+ make("UIStroke",{
+  Thickness=7,Transparency=.85,Color=Color3.fromRGB(5,44,65)
+ },w._aeroShadow)
  w.root=make("Frame",{Size=UDim2.fromOffset(w.width,w.height),Position=UDim2.new(.5,-w.width/2,.5,-w.height/2),BorderSizePixel=0,ClipsDescendants=true},w.screen)
  w:_theme(w.root,"BackgroundColor3","stroke")
  round(w.root,Design.radius.window)
@@ -2459,35 +2479,34 @@ function Lib:CreateWindow(o)
  w:_theme(headerLine,"BackgroundColor3","stroke")
  w:_theme(top,"BackgroundColor3","panel")
  w:_aero(top,"header")
- -- Reflections and bubbles are static, clipped to the header.
+ -- One restrained highlight is enough. The large decorative circles
+ -- from the first Aero pass made the title bar look busy.
  local highlights=make("Frame",{
   Name="AeroHeaderHighlights",Size=UDim2.fromScale(1,1),
   BackgroundTransparency=1,BorderSizePixel=0,Active=false,
   Visible=w.themeName=="Aero",ZIndex=6
  },top)
  w._aeroBubbles=highlights
- make("Frame",{
-  Size=UDim2.new(1,0,0,2),Position=UDim2.fromOffset(0,1),
-  BorderSizePixel=0,BackgroundColor3=Color3.fromRGB(255,255,255),
-  BackgroundTransparency=.25,Active=false,ZIndex=6
+ local reflection=make("Frame",{
+  Name="Reflection",Position=UDim2.fromOffset(8,3),
+  Size=UDim2.new(1,-16,0,18),
+  BackgroundColor3=Color3.fromRGB(255,255,255),
+  BackgroundTransparency=.84,BorderSizePixel=0,Active=false,ZIndex=6
  },highlights)
- for _,bubble in ipairs({
-  {x=-206,y=-20,r=68,t=.68},{x=-262,y=12,r=29,t=.63},
-  {x=-312,y=-12,r=19,t=.58}
- }) do
-  local orb=make("Frame",{
-   Position=UDim2.new(1,bubble.x,0,bubble.y),
-   Size=UDim2.fromOffset(bubble.r,bubble.r),
-   BackgroundColor3=Color3.fromRGB(248,255,255),
-   BackgroundTransparency=bubble.t,Active=false,
-   BorderSizePixel=0,ZIndex=6
-  },highlights)
-  round(orb,bubble.r)
-  make("UIStroke",{
-   Color=Color3.fromRGB(255,255,255),Thickness=1,
-   Transparency=.65
-  },orb)
- end
+ round(reflection,12)
+ make("UIGradient",{
+  Rotation=0,Transparency=NumberSequence.new({
+   NumberSequenceKeypoint.new(0,.04),
+   NumberSequenceKeypoint.new(.58,.16),
+   NumberSequenceKeypoint.new(1,1)
+  })
+ },reflection)
+ make("Frame",{
+  Name="EdgeLight",Size=UDim2.new(1,0,0,1),
+  Position=UDim2.fromOffset(0,0),
+  BackgroundColor3=Color3.fromRGB(255,255,255),
+  BackgroundTransparency=.16,BorderSizePixel=0,Active=false,ZIndex=6
+ },highlights)
  -- No substitute dot logo. A Roblox-hosted image asset can show the fish artwork.
  local fish=make("ImageLabel",{
   Name="ReefFishIcon",BackgroundTransparency=1,BorderSizePixel=0,
@@ -2524,17 +2543,17 @@ function Lib:CreateWindow(o)
  w._subtitle=subtitle
  w:SetIcon(o.Icon or o.IconAsset or Lib.DefaultIconAsset)
  local searchBtn=make("TextButton",{
-  Name="SearchSettings",Text="⌕",Size=UDim2.fromOffset(30,28),
-  Position=UDim2.new(1,-111,0,11),BorderSizePixel=0,
-  Font=Enum.Font.GothamBold,TextSize=19,ZIndex=7,AutoButtonColor=false
+  Name="SearchSettings",Text="Find",Size=UDim2.fromOffset(42,29),
+  Position=UDim2.new(1,-123,0,14),BorderSizePixel=0,
+  Font=Enum.Font.GothamMedium,TextSize=12,ZIndex=7,AutoButtonColor=false
  },top)
  w._searchBtn=searchBtn
  local min=make("TextButton",{
-  Text="−",Size=UDim2.fromOffset(30,28),Position=UDim2.new(1,-76,0,11),
+  Text="-",Size=UDim2.fromOffset(30,29),Position=UDim2.new(1,-76,0,14),
   BorderSizePixel=0,Font=Enum.Font.GothamBold,TextSize=18,ZIndex=7,AutoButtonColor=false
  },top)
  local close=make("TextButton",{
-  Text="×",Size=UDim2.fromOffset(30,28),Position=UDim2.new(1,-41,0,11),
+  Text="X",Size=UDim2.fromOffset(30,29),Position=UDim2.new(1,-41,0,14),
   BorderSizePixel=0,Font=Enum.Font.GothamBold,TextSize=18,ZIndex=7,AutoButtonColor=false
  },top)
  for _,b in ipairs({searchBtn,min,close}) do
@@ -2570,22 +2589,22 @@ function Lib:CreateWindow(o)
  w:_theme(w.content,"BackgroundColor3","panel")
  w:_aero(w.content,"page")
  local footer=make("Frame",{
-  Name="AeroStatusBar",Position=UDim2.new(0,0,1,-26),
-  Size=UDim2.new(1,0,0,26),BorderSizePixel=0,Active=false,
+  Name="AeroStatusBar",Position=UDim2.new(0,0,1,-29),
+  Size=UDim2.new(1,0,0,29),BorderSizePixel=0,Active=false,
   Visible=w.themeName=="Aero",ZIndex=5
  },inner)
  w:_theme(footer,"BackgroundColor3","raised")
  w:_aero(footer,"footer")
  w._aeroFooter=footer
  w._status=make("TextLabel",{
-  Text="Ready",Position=UDim2.new(0,14,1,-25),
-  Size=UDim2.new(1,-28,0,23),BackgroundTransparency=1,
+  Text="Ready",Position=UDim2.new(0,16,1,-27),
+  Size=UDim2.new(1,-32,0,25),BackgroundTransparency=1,
   TextXAlignment=Enum.TextXAlignment.Left,Font=Enum.Font.Gotham,
   TextSize=Design.type.caption,ZIndex=6
  },inner)
  w:_theme(w._status,"TextColor3","muted")
  local statusLight=make("Frame",{
-  Name="ConnectionLight",Position=UDim2.new(0,4,1,-16),
+  Name="ConnectionLight",Position=UDim2.new(0,4,1,-18),
   Size=UDim2.fromOffset(7,7),BorderSizePixel=0,Active=false,
   Visible=w.themeName=="Aero",ZIndex=8
  },inner)
