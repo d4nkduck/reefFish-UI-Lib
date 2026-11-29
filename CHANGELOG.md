@@ -2,6 +2,16 @@
 
 Changes are listed here by version. The current build is still alpha, so some client-specific issues may remain.
 
+## 0.6.1-alpha
+
+- Smoothed the gradients. The sharp horizontal band across every tab and field was too noticeable.
+- Gave the active tab a clearer outline, toned down inactive tabs and added a small menu heading.
+- Added an Aero-only inset surface to secondary buttons so they read as buttons, not plain text.
+- Replaced the oversized header circles with a quieter reflection and added a soft shadow behind the window.
+- Added padding to dropdown values, replaced unreliable icon glyphs with plain text, and increased spacing and text sizes slightly.
+- Changed the default window to 640×450 and reduced HumuHub's border to 3 px. Older themes and the loader URL stay the same.
+- These changes were reviewed against an actual HumuHub screenshot. Still needs another in-game visual pass.
+
 ## 0.6.0-alpha
 
 - Replaced the default graphite look with a brighter Aero theme: blue glass header, aqua rim, pearl-white settings panels and softer navigation.
