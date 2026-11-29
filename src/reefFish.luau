@@ -300,6 +300,7 @@ function Window:_refreshAero()
    table.remove(self._aeroSkins,i)
   else
    item.gradient.Enabled=on
+   if item.kind=="action" then item.obj.Visible=on end
    if item.kind=="tab" and on then
     item.gradient.Color=glassSequence(AeroGlass[(self.active and item.obj==self.active.button) and "selected" or "raised"])
    end
@@ -974,7 +975,7 @@ function Tab:_base(height,searchLabel)
   -- A single section surface holds related settings, with quiet row separators.
   local separator=make("Frame",{
    Position=UDim2.new(0,0,1,-1),Size=UDim2.new(1,0,0,1),
-   BorderSizePixel=0,BackgroundTransparency=.68,Active=false
+   BorderSizePixel=0,BackgroundTransparency=.83,Active=false
   },frame)
   w:_theme(separator,"BackgroundColor3","stroke")
  end
@@ -1015,7 +1016,7 @@ function Tab:CreateSection(name)
  self._layoutOrder+=1
  -- Explicit height avoids nested AutomaticSize cycles.
  local group=make("Frame",{
-  Size=UDim2.new(1,-4,0,8),
+  Size=UDim2.new(1,-4,0,16),
   AutomaticSize=Enum.AutomaticSize.None,
   BackgroundTransparency=0,BorderSizePixel=0,
   LayoutOrder=self._layoutOrder
@@ -1026,15 +1027,15 @@ function Tab:CreateSection(name)
  local border=make("UIStroke",{Thickness=1,Transparency=.62},group)
  w:_theme(border,"Color","stroke")
  make("UIPadding",{
-  PaddingLeft=UDim.new(0,8),PaddingRight=UDim.new(0,8),
-  PaddingTop=UDim.new(0,4),PaddingBottom=UDim.new(0,4)
+  PaddingLeft=UDim.new(0,11),PaddingRight=UDim.new(0,11),
+  PaddingTop=UDim.new(0,8),PaddingBottom=UDim.new(0,8)
  },group)
  local groupLayout=make("UIListLayout",{
-  Padding=UDim.new(0,0),SortOrder=Enum.SortOrder.LayoutOrder
+  Padding=UDim.new(0,2),SortOrder=Enum.SortOrder.LayoutOrder
  },group)
  local function updateGroupHeight()
   if not group.Parent then return end
-  local required=math.max(8,math.ceil(groupLayout.AbsoluteContentSize.Y)+8)
+  local required=math.max(16,math.ceil(groupLayout.AbsoluteContentSize.Y)+16)
   if group.Size.Y.Offset~=required then
    group.Size=UDim2.new(1,-4,0,required)
   end
@@ -1108,6 +1109,22 @@ function Tab:CreateButton(o)
   round(f,Design.radius.control)
   w:_theme(f,"BackgroundColor3",variant=="primary" and "accent" or "danger")
   w:_aero(f,variant=="primary" and "primary" or "danger",14)
+ end
+ -- Secondary actions need a visible hit surface, not just text on the panel.
+ -- Keep this surface Aero-only; older themes retain their original row style.
+ if not colored and f.Parent~=self.page then
+  local action=make("Frame",{
+   Name="AeroActionSurface",Position=UDim2.fromOffset(3,3),
+   Size=UDim2.new(1,-6,1,-6),BorderSizePixel=0,
+   BackgroundColor3=Color3.fromRGB(248,254,255),
+   Visible=w.themeName=="Aero",Active=false
+  },f)
+  round(action,11)
+  w:_aero(action,"action",11)
+  make("UIStroke",{
+   Color=Color3.fromRGB(168,207,219),
+   Transparency=.55,Thickness=1
+  },action)
  end
  local b=make("TextButton",{
   Size=UDim2.fromScale(1,1),BackgroundTransparency=1,AutoButtonColor=false,
@@ -1474,13 +1491,16 @@ function Tab:CreateDropdown(o)
   BorderSizePixel=0,AutoButtonColor=false
  },f)
  round(b,Design.radius.control)
+ make("UIPadding",{
+  PaddingLeft=UDim.new(0,12),PaddingRight=UDim.new(0,34)
+ },b)
  w:_theme(b,"TextColor3","text")
  w:_theme(b,"BackgroundColor3","raised")
  w:_aero(b,"raised",11)
  local fieldStroke=make("UIStroke",{Thickness=1,Transparency=.55},b)
  w:_theme(fieldStroke,"Color","stroke")
  local chevron=make("TextLabel",{
-  Text="⌄",BackgroundTransparency=1,Size=UDim2.fromOffset(18,28),
+  Text="v",BackgroundTransparency=1,Size=UDim2.fromOffset(18,28),
   Position=UDim2.new(1,-37,0,32),Font=Enum.Font.GothamBold,TextSize=15
  },f)
  w:_theme(chevron,"TextColor3","muted")
@@ -1782,7 +1802,7 @@ function Tab:CreateParagraph(o)
   AutomaticSize=autoHeight and Enum.AutomaticSize.Y or Enum.AutomaticSize.None,
   BackgroundTransparency=1,TextXAlignment=Enum.TextXAlignment.Left,
   TextYAlignment=Enum.TextYAlignment.Top,TextWrapped=true,
-  Font=Enum.Font.Gotham,TextSize=Design.type.label,Text=tostring(o.Content or "")
+  Font=Enum.Font.Gotham,TextSize=Design.type.body,Text=tostring(o.Content or "")
  },f)
  w:_theme(content,"TextColor3","muted")
  local function updateHeight()
@@ -2597,7 +2617,7 @@ function Lib:CreateWindow(o)
  w._aeroNavCaption=make("TextLabel",{
   Name="AeroNavCaption",LayoutOrder=0,
   Size=UDim2.new(1,-9,0,18),
-  BackgroundTransparency=1,Text="  LIBRARY",
+  BackgroundTransparency=1,Text="  MENU",
   TextXAlignment=Enum.TextXAlignment.Left,
   Font=Enum.Font.GothamBold,TextSize=10,
   Visible=w.themeName=="Aero",ZIndex=7
