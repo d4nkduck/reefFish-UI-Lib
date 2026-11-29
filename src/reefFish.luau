@@ -13,7 +13,7 @@ Lib.DefaultIconAsset=nil
 local Design={
  space={xs=4,sm=8,md=12,lg=16,xl=20},
  radius={small=7,control=10,surface=13,window=17},
- type={caption=11,label=12,body=13,section=12,title=18},
+ type={caption=11,label=12,body=14,section=12,title=18},
  height={header=58,footer=28,button=42,toggle=46,slider=62,dropdown=72,input=70}
 }
 Lib.Design=Design
