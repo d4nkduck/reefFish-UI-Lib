@@ -308,6 +308,10 @@ function Window:_refreshAero()
    end
   end
  end
+ if self._subtitle then
+  self._subtitle.Text=on and ("reefFish Aero  ·  "..Lib.Version)
+   or ("reefFish UI  ·  "..Lib.Version)
+ end
  if self._aeroBubbles then self._aeroBubbles.Visible=on end
  if self._aeroFooter then self._aeroFooter.Visible=on end
  if self.content then self.content.BackgroundTransparency=on and 0 or 1 end
@@ -315,7 +319,7 @@ function Window:_refreshAero()
 end
 function Window:_refreshChrome()
  if self.root and self.root.Parent then
-  self.root.BackgroundColor3=self.rainEnabled and self.colors.border or self.colors.stroke
+  self.root.BackgroundColor3=(self.themeName=="Aero" or self.rainEnabled) and self.colors.border or self.colors.stroke
  end
 end
 function Window:SetTheme(name)
