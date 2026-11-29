@@ -259,7 +259,7 @@ local AeroGlass={
  panel={{255,255,255},{251,254,255},{240,251,254}},
  raised={{255,255,255},{241,253,255},{205,234,245}},
  action={{255,255,255},{246,254,255},{218,242,250}},
- selected={{244,255,255},{165,229,242},{69,179,216}},
+ selected={{250,255,255},{193,243,251},{141,212,234}},
  primary={{201,252,247},{92,206,222},{14,135,183}},
  danger={{255,232,234},{240,153,166},{190,79,99}},
  fill={{202,253,242},{90,218,193},{24,150,177}},
@@ -318,6 +318,17 @@ function Window:_refreshAero()
  if self._aeroFooter then self._aeroFooter.Visible=on end
  if self.content then self.content.BackgroundTransparency=on and 0 or 1 end
  if self._aeroNavMark then self._aeroNavMark.Visible=on end
+ if self._aeroNavCaption then
+  self._aeroNavCaption.Visible=on and not self._compactNav
+ end
+ for _,tab in ipairs(self.tabs) do
+  local selected=self.active==tab
+  if tab._aeroEdge then
+   tab._aeroEdge.Enabled=on
+   tab._aeroEdge.Transparency=selected and .26 or .86
+  end
+  tab.button.BackgroundTransparency=on and (selected and 0 or .24) or 0
+ end
 end
 function Window:_refreshChrome()
  if self.root and self.root.Parent then
@@ -568,6 +579,9 @@ function Window:_layout()
  if self.nav and self.content then
   local compact=self.width<420
   self._compactNav=compact
+  if self._aeroNavCaption then
+   self._aeroNavCaption.Visible=self.themeName=="Aero" and not compact
+  end
   if compact then
    -- Mobile: horizontal, scrollable tab rail rather than a narrow sidebar.
    self.nav.Position=UDim2.fromOffset(0,0)
@@ -606,7 +620,7 @@ function Window:_layout()
    end
   end
   for _,tab in ipairs(self.tabs) do
-   tab.button.Size=compact and UDim2.fromOffset(124,36) or UDim2.new(1,-10,0,36)
+   tab.button.Size=compact and UDim2.fromOffset(128,39) or UDim2.new(1,-10,0,39)
   end
  end
  if self._resizeGrip then self._resizeGrip.Visible=not self.minimized end
@@ -646,7 +660,7 @@ function Window:SelectTab(tab)
   local selected=t==tab
   t.page.Visible=selected
   t.button.BackgroundColor3=selected and self.colors.raised or self.colors.bg
-  t.button.TextColor3=selected and self.colors.text or self.colors.muted
+  t.button.TextColor3=selected and self.colors.text or (self.themeName=="Aero" and self.colors.text or self.colors.muted)
   t.button.Font=selected and Enum.Font.GothamBold or Enum.Font.GothamMedium
   if t.indicator then t.indicator.Visible=selected end
  end
@@ -860,7 +874,7 @@ function Window:CreateTab(opts)
  local iconId=imageAsset(type(opts)=="table" and opts.Icon or nil)
  local button=make("TextButton",{
   Text=(iconId and "       " or "  ")..tostring(name),LayoutOrder=#self.tabs+1,
-  Size=self._compactNav and UDim2.fromOffset(124,36) or UDim2.new(1,-10,0,36),
+  Size=self._compactNav and UDim2.fromOffset(128,39) or UDim2.new(1,-10,0,39),
   Font=Enum.Font.GothamMedium,TextSize=Design.type.body,
   TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,
   BorderSizePixel=0,AutoButtonColor=false
@@ -876,7 +890,7 @@ function Window:CreateTab(opts)
   pcall(function()iconLabel.ResampleMode=Enum.ResamplerMode.Pixelated end)
  end
  local indicator=make("Frame",{
-  Position=UDim2.fromOffset(0,8),Size=UDim2.fromOffset(3,20),
+  Position=UDim2.fromOffset(1,11),Size=UDim2.fromOffset(3,17),
   BorderSizePixel=0,Visible=false,Active=false
  },button)
  round(indicator,2)
@@ -914,7 +928,11 @@ function Window:CreateTab(opts)
  end
  self:_theme(button,"TextColor3","muted")
  self:_theme(button,"BackgroundColor3","bg")
- self:_aero(button,"tab",12)
+ self:_aero(button,"tab",13)
+ t._aeroEdge=make("UIStroke",{
+  Color=Color3.fromRGB(255,255,255),Thickness=1,
+  Transparency=.86,Enabled=self.themeName=="Aero"
+ },button)
  self.tabs[#self.tabs+1]=t
  self._connections[#self._connections+1]=button.MouseButton1Click:Connect(function()self:SelectTab(t)end)
  self._connections[#self._connections+1]=button.MouseEnter:Connect(function()
@@ -2575,7 +2593,16 @@ function Lib:CreateWindow(o)
   PaddingTop=UDim.new(0,12),PaddingLeft=UDim.new(0,8),
   PaddingRight=UDim.new(0,5),PaddingBottom=UDim.new(0,8)
  },w.nav)
- w._navLayout=make("UIListLayout",{Padding=UDim.new(0,5),SortOrder=Enum.SortOrder.LayoutOrder},w.nav)
+ w._navLayout=make("UIListLayout",{Padding=UDim.new(0,7),SortOrder=Enum.SortOrder.LayoutOrder},w.nav)
+ w._aeroNavCaption=make("TextLabel",{
+  Name="AeroNavCaption",LayoutOrder=0,
+  Size=UDim2.new(1,-9,0,18),
+  BackgroundTransparency=1,Text="  LIBRARY",
+  TextXAlignment=Enum.TextXAlignment.Left,
+  Font=Enum.Font.GothamBold,TextSize=10,
+  Visible=w.themeName=="Aero",ZIndex=7
+ },w.nav)
+ w:_theme(w._aeroNavCaption,"TextColor3","text")
  local navDivider=make("Frame",{
   Size=UDim2.new(0,1,1,0),Position=UDim2.new(.26,0,0,0),
   BorderSizePixel=0,ZIndex=7,Active=false
