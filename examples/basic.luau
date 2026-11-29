@@ -7,7 +7,7 @@ local ReefFish = require(game:GetService("ReplicatedStorage"):WaitForChild("Reef
 local window = ReefFish:CreateWindow({Title="reefFish Aero Playground",Theme="Aero"})
 local main=window:CreateTab({Name="Overview"})
 main:CreateSection("Quick actions")
-main:CreateLabel({Text="reefFish v0.6.0  •  Aero theme test"})
+main:CreateLabel({Text="reefFish v0.6.1  •  Aero refinement test"})
 main:CreateButton({
  Name="Run quick check",Variant="Primary",Description="Verify notifications and actions",
  Callback=function()window:Notify("Interface is responding","OK")end
