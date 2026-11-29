@@ -1,11 +1,11 @@
--- reefFish UI Lib v0.5.0-alpha
+-- reefFish UI Lib v0.6.0-alpha
 -- MIT License | Console-style Roblox Luau UI
 local Players=game:GetService("Players")
 local UIS=game:GetService("UserInputService")
 local RunService=game:GetService("RunService")
 local HttpService=game:GetService("HttpService")
 local TweenService=game:GetService("TweenService")
-local Lib={Version="0.5.0-alpha"}
+local Lib={Version="0.6.0-alpha"}
 -- Public artwork source. Roblox UI requires a Roblox image asset ID at runtime.
 Lib.IconSource="https://raw.githubusercontent.com/d4nkduck/reefFish-UI-Lib/main/assets/reefFish-icon.png"
 Lib.DefaultIconAsset=nil
@@ -18,6 +18,13 @@ local Design={
 }
 Lib.Design=Design
 local palettes={
+ Aero={
+  bg=Color3.fromRGB(223,243,249),panel=Color3.fromRGB(246,253,253),
+  raised=Color3.fromRGB(202,232,244),stroke=Color3.fromRGB(133,185,204),
+  border=Color3.fromRGB(47,149,188),ink=Color3.fromRGB(21,101,142),
+  accent=Color3.fromRGB(28,150,187),text=Color3.fromRGB(27,67,82),
+  muted=Color3.fromRGB(92,131,148),danger=Color3.fromRGB(198,73,94)
+ },
  MatrixInverse={
   bg=Color3.fromRGB(13,17,21),panel=Color3.fromRGB(22,28,33),
   raised=Color3.fromRGB(31,39,45),stroke=Color3.fromRGB(49,61,68),
@@ -241,6 +248,71 @@ function Window:_theme(obj,property,token)
  end
  obj[property]=self.colors[token]
 end
+-- Aero glass is drawn with native gradients. Old themes disable these layers.
+-- No blur service, textures, external assets or extra render loops.
+local AeroGlass={
+ shell={{245,255,255},{130,217,238},{43,151,190}},
+ window={{254,255,255},{232,250,251},{202,235,243}},
+ header={{247,255,255},{175,233,247},{89,191,218}},
+ nav={{231,250,251},{197,233,244},{175,219,237}},
+ page={{250,255,255},{236,249,250},{221,241,248}},
+ panel={{255,255,255},{246,253,253},{224,244,247}},
+ raised={{246,255,255},{217,241,251},{180,221,238}},
+ selected={{231,255,253},{137,222,236},{65,173,205}},
+ primary={{180,245,244},{65,194,213},{18,135,181}},
+ danger={{255,220,223},{229,128,144},{187,70,99}},
+ fill={{180,247,222},{69,198,179},{25,154,172}},
+ footer={{233,250,250},{210,240,247},{178,223,235}}
+}
+local function glassSequence(stops)
+ local first,middle,last=stops[1],stops[2],stops[3]
+ local function rgb(v)return Color3.fromRGB(v[1],v[2],v[3])end
+ return ColorSequence.new({
+  ColorSequenceKeypoint.new(0,rgb(first)),
+  ColorSequenceKeypoint.new(.43,rgb(middle)),
+  ColorSequenceKeypoint.new(.51,rgb(last)),
+  ColorSequenceKeypoint.new(1,rgb(middle))
+ })
+end
+function Window:_aero(obj,kind,rounded)
+ local grad=make("UIGradient",{
+  Name="AeroGlass",Rotation=90,
+  Color=glassSequence(AeroGlass[kind] or AeroGlass.panel),
+  Enabled=self.themeName=="Aero"
+ },obj)
+ local corner=obj:FindFirstChildOfClass("UICorner")
+ local baseRadius=corner and corner.CornerRadius or nil
+ self._aeroSkins[#self._aeroSkins+1]={
+  obj=obj,gradient=grad,kind=kind,
+  corner=corner,originalRadius=baseRadius,aeroRadius=rounded
+ }
+ if rounded and corner and self.themeName=="Aero" then
+  corner.CornerRadius=UDim.new(0,rounded)
+ end
+ return grad
+end
+function Window:_refreshAero()
+ local on=self.themeName=="Aero"
+ for i=#self._aeroSkins,1,-1 do
+  local item=self._aeroSkins[i]
+  if not item.obj.Parent then
+   table.remove(self._aeroSkins,i)
+  else
+   item.gradient.Enabled=on
+   if item.kind=="tab" and on then
+    item.gradient.Color=glassSequence(AeroGlass[item.obj==self.active and "selected" or "raised"])
+   end
+   if item.corner and item.originalRadius then
+    item.corner.CornerRadius=(on and item.aeroRadius)
+      and UDim.new(0,item.aeroRadius) or item.originalRadius
+   end
+  end
+ end
+ if self._aeroBubbles then self._aeroBubbles.Visible=on end
+ if self._aeroFooter then self._aeroFooter.Visible=on end
+ if self.content then self.content.BackgroundTransparency=on and 0 or 1 end
+ if self._aeroNavMark then self._aeroNavMark.Visible=on end
+end
 function Window:_refreshChrome()
  if self.root and self.root.Parent then
   self.root.BackgroundColor3=self.rainEnabled and self.colors.border or self.colors.stroke
@@ -257,6 +329,7 @@ function Window:SetTheme(name)
  end
  self:_refreshFeedback()
  self:_refreshChrome()
+ self:_refreshAero()
  if self.active then self:SelectTab(self.active) end
  if self._repaintRain then self._repaintRain() end
  self:_markChanged("appearance")
@@ -2305,19 +2378,19 @@ function Lib:CreateWindow(o)
  o=o or {}
  local player=Players.LocalPlayer
  assert(player,"reefFish must run in a client LocalScript")
- local colors=table.clone(palettes[o.Theme] or palettes.MatrixInverse)
+ local colors=table.clone(palettes[o.Theme] or palettes.Aero)
  local initialWidth=math.max(330,o.Size and o.Size.X.Offset or 600)
  local initialHeight=math.max(250,o.Size and o.Size.Y.Offset or 420)
  local w=setmetatable({
   width=initialWidth,height=initialHeight,
   requestedWidth=initialWidth,requestedHeight=initialHeight,
-  colors=colors,themeName=palettes[o.Theme] and o.Theme or "MatrixInverse",
+  colors=colors,themeName=palettes[o.Theme] and o.Theme or "Aero",
   rainEnabled=o.Rain==true,rainDensity=.43,rainSpeed=.25,minimized=false,destroyed=false,
   flags={},tabs={},_bound={},_boundOwners={},_connections={},_feedbackRefresh={},
   _autosaveTargets={},_autosaveDue={},_importing=false,
   _keybinds={},_toasts={},enableToasts=o.Notifications~=false,hidden=false,
   fs=storage(),borderThickness=math.clamp(tonumber(o.BorderThickness) or 4,3,16),
-  _controlConnections={},_searchItems={}
+  _controlConnections={},_searchItems={},_aeroSkins={}
  },Window)
  local requestedKey=o.ToggleKey or "RightShift"
  if typeof(requestedKey)=="EnumItem" then requestedKey=requestedKey.Name end
@@ -2713,7 +2786,7 @@ function Lib:CreateWindow(o)
   local appearance=w:CreateTab({Name="Appearance"})
   appearance:CreateSection("Theme & display")
   local theme=appearance:CreateDropdown({
-   Name="Theme",Options={"MatrixInverse","ClassicCRT","AmberTerminal","IceConsole","Monochrome"},
+   Name="Theme",Options={"Aero","MatrixInverse","ClassicCRT","AmberTerminal","IceConsole","Monochrome"},
    Default=w.themeName,Callback=function(value)w:SetTheme(value)end
   })
   local accentPicker=appearance:CreateColorPicker({
