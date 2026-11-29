@@ -1,29 +1,29 @@
--- reefFish UI Lib v0.6.0-alpha
+-- reefFish UI Lib v0.6.1-alpha
 -- MIT License | Console-style Roblox Luau UI
 local Players=game:GetService("Players")
 local UIS=game:GetService("UserInputService")
 local RunService=game:GetService("RunService")
 local HttpService=game:GetService("HttpService")
 local TweenService=game:GetService("TweenService")
-local Lib={Version="0.6.0-alpha"}
+local Lib={Version="0.6.1-alpha"}
 -- Public artwork source. Roblox UI requires a Roblox image asset ID at runtime.
 Lib.IconSource="https://raw.githubusercontent.com/d4nkduck/reefFish-UI-Lib/main/assets/reefFish-icon.png"
 Lib.DefaultIconAsset=nil
 -- Foundation tokens: neutral surfaces and a separate optional accent/rain layer.
 local Design={
  space={xs=4,sm=8,md=12,lg=16,xl=20},
- radius={small=5,control=7,surface=10,window=13},
- type={caption=10,label=12,body=13,section=11,title=17},
- height={header=52,footer=25,button=40,toggle=44,slider=60,dropdown=70,input=68}
+ radius={small=7,control=10,surface=13,window=17},
+ type={caption=11,label=12,body=13,section=12,title=18},
+ height={header=58,footer=28,button=42,toggle=46,slider=62,dropdown=72,input=70}
 }
 Lib.Design=Design
 local palettes={
  Aero={
-  bg=Color3.fromRGB(223,243,249),panel=Color3.fromRGB(246,253,253),
-  raised=Color3.fromRGB(202,232,244),stroke=Color3.fromRGB(133,185,204),
-  border=Color3.fromRGB(47,149,188),ink=Color3.fromRGB(21,101,142),
-  accent=Color3.fromRGB(28,150,187),text=Color3.fromRGB(27,67,82),
-  muted=Color3.fromRGB(92,131,148),danger=Color3.fromRGB(198,73,94)
+  bg=Color3.fromRGB(227,244,249),panel=Color3.fromRGB(251,254,255),
+  raised=Color3.fromRGB(235,247,251),stroke=Color3.fromRGB(146,194,209),
+  border=Color3.fromRGB(43,136,177),ink=Color3.fromRGB(19,84,111),
+  accent=Color3.fromRGB(14,140,183),text=Color3.fromRGB(23,63,81),
+  muted=Color3.fromRGB(77,119,137),danger=Color3.fromRGB(184,77,91)
  },
  MatrixInverse={
   bg=Color3.fromRGB(13,17,21),panel=Color3.fromRGB(22,28,33),
@@ -251,27 +251,28 @@ end
 -- Aero glass is drawn with native gradients. Old themes disable these layers.
 -- No blur service, textures, external assets or extra render loops.
 local AeroGlass={
- shell={{245,255,255},{130,217,238},{43,151,190}},
- window={{254,255,255},{232,250,251},{202,235,243}},
- header={{247,255,255},{175,233,247},{89,191,218}},
- nav={{231,250,251},{197,233,244},{175,219,237}},
- page={{250,255,255},{236,249,250},{221,241,248}},
- panel={{255,255,255},{246,253,253},{224,244,247}},
- raised={{246,255,255},{217,241,251},{180,221,238}},
- selected={{231,255,253},{137,222,236},{65,173,205}},
- primary={{180,245,244},{65,194,213},{18,135,181}},
- danger={{255,220,223},{229,128,144},{187,70,99}},
- fill={{180,247,222},{69,198,179},{25,154,172}},
- footer={{233,250,250},{210,240,247},{178,223,235}}
+ shell={{223,251,255},{101,192,224},{38,119,169}},
+ window={{255,255,255},{246,253,255},{215,238,248}},
+ header={{229,253,255},{140,213,239},{66,162,207}},
+ nav={{202,241,249},{157,213,235},{110,181,216}},
+ page={{255,255,255},{250,254,255},{236,248,252}},
+ panel={{255,255,255},{251,254,255},{240,251,254}},
+ raised={{255,255,255},{241,253,255},{205,234,245}},
+ action={{255,255,255},{246,254,255},{218,242,250}},
+ selected={{244,255,255},{165,229,242},{69,179,216}},
+ primary={{201,252,247},{92,206,222},{14,135,183}},
+ danger={{255,232,234},{240,153,166},{190,79,99}},
+ fill={{202,253,242},{90,218,193},{24,150,177}},
+ footer={{245,254,255},{218,242,250},{178,222,239}}
 }
 local function glassSequence(stops)
  local first,middle,last=stops[1],stops[2],stops[3]
  local function rgb(v)return Color3.fromRGB(v[1],v[2],v[3])end
+ -- Continuous tint. The old hard stop made every control look striped.
  return ColorSequence.new({
   ColorSequenceKeypoint.new(0,rgb(first)),
-  ColorSequenceKeypoint.new(.43,rgb(middle)),
-  ColorSequenceKeypoint.new(.51,rgb(last)),
-  ColorSequenceKeypoint.new(1,rgb(middle))
+  ColorSequenceKeypoint.new(.50,rgb(middle)),
+  ColorSequenceKeypoint.new(1,rgb(last))
  })
 end
 function Window:_aero(obj,kind,rounded)
@@ -2404,8 +2405,8 @@ function Lib:CreateWindow(o)
  local player=Players.LocalPlayer
  assert(player,"reefFish must run in a client LocalScript")
  local colors=table.clone(palettes[o.Theme] or palettes.Aero)
- local initialWidth=math.max(330,o.Size and o.Size.X.Offset or 600)
- local initialHeight=math.max(250,o.Size and o.Size.Y.Offset or 420)
+ local initialWidth=math.max(330,o.Size and o.Size.X.Offset or 640)
+ local initialHeight=math.max(250,o.Size and o.Size.Y.Offset or 450)
  local w=setmetatable({
   width=initialWidth,height=initialHeight,
   requestedWidth=initialWidth,requestedHeight=initialHeight,
