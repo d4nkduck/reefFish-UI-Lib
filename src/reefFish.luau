@@ -633,6 +633,7 @@ function Window:SelectTab(tab)
   if t.indicator then t.indicator.Visible=selected end
  end
  self.active=tab
+ self:_refreshAero()
 end
 function Window:Destroy()
  if self.destroyed then return end
@@ -893,6 +894,7 @@ function Window:CreateTab(opts)
  end
  self:_theme(button,"TextColor3","muted")
  self:_theme(button,"BackgroundColor3","bg")
+ self:_aero(button,"tab",12)
  self.tabs[#self.tabs+1]=t
  self._connections[#self._connections+1]=button.MouseButton1Click:Connect(function()self:SelectTab(t)end)
  self._connections[#self._connections+1]=button.MouseEnter:Connect(function()
@@ -927,6 +929,7 @@ function Tab:_base(height,searchLabel)
  if not grouped then
   round(frame,Design.radius.surface)
   w:_theme(frame,"BackgroundColor3","panel")
+  w:_aero(frame,"panel",14)
   local edge=make("UIStroke",{Thickness=1,Transparency=.65},frame)
   w:_theme(edge,"Color","stroke")
  else
@@ -981,6 +984,7 @@ function Tab:CreateSection(name)
  },self.page)
  round(group,Design.radius.surface)
  w:_theme(group,"BackgroundColor3","panel")
+ w:_aero(group,"panel",15)
  local border=make("UIStroke",{Thickness=1,Transparency=.62},group)
  w:_theme(border,"Color","stroke")
  make("UIPadding",{
@@ -1065,6 +1069,7 @@ function Tab:CreateButton(o)
   f.BackgroundTransparency=0
   round(f,Design.radius.control)
   w:_theme(f,"BackgroundColor3",variant=="primary" and "accent" or "danger")
+  w:_aero(f,variant=="primary" and "primary" or "danger",14)
  end
  local b=make("TextButton",{
   Size=UDim2.fromScale(1,1),BackgroundTransparency=1,AutoButtonColor=false,
@@ -1220,9 +1225,11 @@ function Tab:CreateSlider(o)
  },bar)
  w:_theme(track,"BackgroundColor3","raised")
  round(track,3)
+ w:_aero(track,"raised",5)
  local fill=make("Frame",{Size=UDim2.fromScale(0,1),BorderSizePixel=0},track)
  w:_theme(fill,"BackgroundColor3","accent")
  round(fill,3)
+ w:_aero(fill,"fill",4)
  local thumb=make("Frame",{
   AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(0,.5),
   Size=UDim2.fromOffset(12,12),BorderSizePixel=0,Active=false
@@ -1425,6 +1432,7 @@ function Tab:CreateDropdown(o)
  round(b,Design.radius.control)
  w:_theme(b,"TextColor3","text")
  w:_theme(b,"BackgroundColor3","raised")
+ w:_aero(b,"raised",11)
  local fieldStroke=make("UIStroke",{Thickness=1,Transparency=.55},b)
  w:_theme(fieldStroke,"Color","stroke")
  local chevron=make("TextLabel",{
