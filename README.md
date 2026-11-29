@@ -2,10 +2,10 @@
 
 A single-file UI library for Roblox/Luau. Mostly intended for script hubs, debug menus and small client-side tools.
 
-Current version: **0.6.0-alpha**  
+Current version: **0.6.1-alpha**  
 License: MIT
 
-The default look is now **Aero**: bright aquatic glass, a reflective blue header, pale panels and rounded controls. The older dark themes are still available. Matrix rain is optional and disabled by default.
+The default style is **Aero**: a blue glass header, pale settings panels and aquatic accents. Version 0.6.1 softens the gradients, gives buttons more definition and makes the navigation easier to read. The older themes are still available. Matrix rain remains optional and is off by default.
 
 This is an alpha build. Some things still need testing in Roblox, particularly mobile input and the newer search/dialog features.
 
@@ -186,7 +186,7 @@ Imported profiles are JSON values, not executable Lua.
 
 ## Notes
 
-- Default size is 600×420. Smaller windows use horizontal tabs.
+- Default size is 640×450. Smaller windows use horizontal tabs. HumuHub uses a slimmer 3 px frame.
 - Aero is the default theme. Switch to MatrixInverse, ClassicCRT, AmberTerminal, IceConsole or Monochrome if you prefer the older appearance.
 - Matrix rain is optional and only creates its glyph objects when enabled.
 - Dropdowns reuse visible option rows rather than creating hundreds at once.
