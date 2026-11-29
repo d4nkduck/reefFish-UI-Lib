@@ -2,10 +2,10 @@
 
 A single-file UI library for Roblox/Luau. Mostly intended for script hubs, debug menus and small client-side tools.
 
-Current version: **0.5.0-alpha**  
+Current version: **0.6.0-alpha**  
 License: MIT
 
-It has the usual controls, profiles, themes and a few extra utilities. The Matrix border is optional and disabled by default. The UI should still look fine without it.
+The default look is now **Aero**: bright aquatic glass, a reflective blue header, pale panels and rounded controls. The older dark themes are still available. Matrix rain is optional and disabled by default.
 
 This is an alpha build. Some things still need testing in Roblox, particularly mobile input and the newer search/dialog features.
 
@@ -40,7 +40,7 @@ Create a window, add a tab and put your controls in it.
 ```lua
 local win = ReefFish:CreateWindow({
     Title = "My Hub",
-    Theme = "MatrixInverse",
+    Theme = "Aero",
     Rain = false,
 })
 
@@ -109,7 +109,7 @@ A few options worth knowing:
 
 ## Window methods
 
-The window can be resized, hidden, minimised or restyled after creation.
+The window can be resized, hidden, minimised or restyled after creation. The Aero styling is built from native UIGradient and UIStroke objects, so it doesn't need external textures, a blur effect or another animation loop.
 
 ```lua
 win:SetSize(640, 440)
@@ -187,6 +187,7 @@ Imported profiles are JSON values, not executable Lua.
 ## Notes
 
 - Default size is 600×420. Smaller windows use horizontal tabs.
+- Aero is the default theme. Switch to MatrixInverse, ClassicCRT, AmberTerminal, IceConsole or Monochrome if you prefer the older appearance.
 - Matrix rain is optional and only creates its glyph objects when enabled.
 - Dropdowns reuse visible option rows rather than creating hundreds at once.
 - The profile format is still schema v1. Old pinned builds are left alone.
