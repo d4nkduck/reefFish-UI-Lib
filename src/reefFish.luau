@@ -300,7 +300,7 @@ function Window:_refreshAero()
   else
    item.gradient.Enabled=on
    if item.kind=="tab" and on then
-    item.gradient.Color=glassSequence(AeroGlass[item.obj==self.active and "selected" or "raised"])
+    item.gradient.Color=glassSequence(AeroGlass[(self.active and item.obj==self.active.button) and "selected" or "raised"])
    end
    if item.corner and item.originalRadius then
     item.corner.CornerRadius=(on and item.aeroRadius)
@@ -2415,18 +2415,53 @@ function Lib:CreateWindow(o)
  w.root=make("Frame",{Size=UDim2.fromOffset(w.width,w.height),Position=UDim2.new(.5,-w.width/2,.5,-w.height/2),BorderSizePixel=0,ClipsDescendants=true},w.screen)
  w:_theme(w.root,"BackgroundColor3","stroke")
  round(w.root,Design.radius.window)
+ w:_aero(w.root,"shell",21)
  local pad=w.borderThickness
  local inner=make("Frame",{Size=UDim2.new(1,-2*pad,1,-2*pad),Position=UDim2.fromOffset(pad,pad),BorderSizePixel=0,ZIndex=5},w.root)
  w:_theme(inner,"BackgroundColor3","bg")
  round(inner,Design.radius.surface)
+ w:_aero(inner,"window",18)
  w.inner=inner
- local top=make("Frame",{Size=UDim2.new(1,0,0,Design.height.header),BorderSizePixel=0,ZIndex=6},inner)
+ local top=make("Frame",{
+  Size=UDim2.new(1,0,0,Design.height.header),
+  BorderSizePixel=0,ZIndex=6,ClipsDescendants=true
+ },inner)
  local headerLine=make("Frame",{
   Position=UDim2.new(0,0,1,-1),Size=UDim2.new(1,0,0,1),BorderSizePixel=0,
   BackgroundTransparency=.3,ZIndex=7
  },top)
  w:_theme(headerLine,"BackgroundColor3","stroke")
  w:_theme(top,"BackgroundColor3","panel")
+ w:_aero(top,"header")
+ -- Reflections and bubbles are static, clipped to the header.
+ local highlights=make("Frame",{
+  Name="AeroHeaderHighlights",Size=UDim2.fromScale(1,1),
+  BackgroundTransparency=1,BorderSizePixel=0,Active=false,
+  Visible=w.themeName=="Aero",ZIndex=6
+ },top)
+ w._aeroBubbles=highlights
+ make("Frame",{
+  Size=UDim2.new(1,0,0,2),Position=UDim2.fromOffset(0,1),
+  BorderSizePixel=0,BackgroundColor3=Color3.fromRGB(255,255,255),
+  BackgroundTransparency=.25,Active=false,ZIndex=6
+ },highlights)
+ for _,bubble in ipairs({
+  {x=-206,y=-20,r=68,t=.68},{x=-262,y=12,r=29,t=.63},
+  {x=-312,y=-12,r=19,t=.58}
+ }) do
+  local orb=make("Frame",{
+   Position=UDim2.new(1,bubble.x,0,bubble.y),
+   Size=UDim2.fromOffset(bubble.r,bubble.r),
+   BackgroundColor3=Color3.fromRGB(248,255,255),
+   BackgroundTransparency=bubble.t,Active=false,
+   BorderSizePixel=0,ZIndex=6
+  },highlights)
+  round(orb,bubble.r)
+  make("UIStroke",{
+   Color=Color3.fromRGB(255,255,255),Thickness=1,
+   Transparency=.65
+  },orb)
+ end
  -- No substitute dot logo. A Roblox-hosted image asset can show the fish artwork.
  local fish=make("ImageLabel",{
   Name="ReefFishIcon",BackgroundTransparency=1,BorderSizePixel=0,
@@ -2481,6 +2516,7 @@ function Lib:CreateWindow(o)
   w:_theme(b,"BackgroundColor3","raised")
   w:_theme(b,"TextColor3","text")
   w:_feedback(b,b,"raised")
+  w:_aero(b,"raised",11)
  end
  w.body=make("Frame",{Position=UDim2.fromOffset(0,Design.height.header),Size=UDim2.new(1,0,1,-(Design.height.header+Design.height.footer)),BackgroundTransparency=1,ZIndex=6},inner)
  w.nav=make("ScrollingFrame",{
@@ -2489,6 +2525,7 @@ function Lib:CreateWindow(o)
   AutomaticCanvasSize=Enum.AutomaticSize.Y,ZIndex=6
  },w.body)
  w:_theme(w.nav,"BackgroundColor3","bg")
+ w:_aero(w.nav,"nav")
  w._navPadding=make("UIPadding",{
   PaddingTop=UDim.new(0,12),PaddingLeft=UDim.new(0,8),
   PaddingRight=UDim.new(0,5),PaddingBottom=UDim.new(0,8)
@@ -2502,8 +2539,18 @@ function Lib:CreateWindow(o)
  w:_theme(navDivider,"BackgroundColor3","raised")
  w.content=make("Frame",{
   Size=UDim2.new(.74,-3,1,0),Position=UDim2.new(.26,3,0,0),
-  BackgroundTransparency=1,ZIndex=6
+  BackgroundTransparency=w.themeName=="Aero" and 0 or 1,ZIndex=6
  },w.body)
+ w:_theme(w.content,"BackgroundColor3","panel")
+ w:_aero(w.content,"page")
+ local footer=make("Frame",{
+  Name="AeroStatusBar",Position=UDim2.new(0,0,1,-26),
+  Size=UDim2.new(1,0,0,26),BorderSizePixel=0,Active=false,
+  Visible=w.themeName=="Aero",ZIndex=5
+ },inner)
+ w:_theme(footer,"BackgroundColor3","raised")
+ w:_aero(footer,"footer")
+ w._aeroFooter=footer
  w._status=make("TextLabel",{
   Text="Ready",Position=UDim2.new(0,14,1,-25),
   Size=UDim2.new(1,-28,0,23),BackgroundTransparency=1,
@@ -2511,6 +2558,14 @@ function Lib:CreateWindow(o)
   TextSize=Design.type.caption,ZIndex=6
  },inner)
  w:_theme(w._status,"TextColor3","muted")
+ local statusLight=make("Frame",{
+  Name="ConnectionLight",Position=UDim2.new(0,4,1,-16),
+  Size=UDim2.fromOffset(7,7),BorderSizePixel=0,Active=false,
+  Visible=w.themeName=="Aero",ZIndex=8
+ },inner)
+ round(statusLight,7)
+ w:_theme(statusLight,"BackgroundColor3","accent")
+ w._aeroNavMark=statusLight
  w._resizeGrip=make("TextButton",{
   Name="ResizeGrip",Size=UDim2.fromOffset(24,24),
   Position=UDim2.new(1,-24,1,-24),
