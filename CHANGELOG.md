@@ -2,6 +2,17 @@
 
 Changes are listed here by version. The current build is still alpha, so some client-specific issues may remain.
 
+## 0.6.0-alpha
+
+- Replaced the default graphite look with a brighter Aero theme: blue glass header, aqua rim, pearl-white settings panels and softer navigation.
+- Added native UIGradient surfaces for the window, sections, buttons, tabs, inputs, notifications and dialogs.
+- Added static reflections, subtle header bubbles and a glass status strip. No extra render loop or external assets.
+- Kept the old themes available in Appearance, with their original colour palettes.
+- Made Aero the default for new reefFish windows and updated the HumuHub bootstrap and Studio example.
+- Kept the public controls and profile format the same.
+
+The release has passed structural checks, but visual and performance testing in Roblox is still needed.
+
 ## 0.5.0-alpha
 
 - Added search across tabs and controls. Open it from the header or with Ctrl+K.
