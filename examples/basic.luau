@@ -4,17 +4,17 @@
 local ReefFish = require(game:GetService("ReplicatedStorage"):WaitForChild("ReefFish"))
 -- Upload assets/reefFish-icon.png to Roblox, then optionally supply its image asset ID:
 -- Icon="rbxassetid://YOUR_ROBLOX_IMAGE_ASSET_ID"
-local window = ReefFish:CreateWindow({Title="reefFish Playground",Theme="MatrixInverse"})
+local window = ReefFish:CreateWindow({Title="reefFish Aero Playground",Theme="Aero"})
 local main=window:CreateTab({Name="Overview"})
 main:CreateSection("Quick actions")
-main:CreateLabel({Text="reefFish v0.5.0  •  Search, dialogs and rich controls"})
+main:CreateLabel({Text="reefFish v0.6.0  •  Aero theme test"})
 main:CreateButton({
  Name="Run quick check",Variant="Primary",Description="Verify notifications and actions",
  Callback=function()window:Notify("Interface is responding","OK")end
 })
 main:CreateButton({Name="Show information",Variant="Secondary",
- Description="Preview a standard action row",
- Callback=function()window:Notify("Grouped actions look cleaner","INFO")end
+ Description="Check the glass surface styling",
+ Callback=function()window:Notify("Aero surfaces active","INFO")end
 })
 main:CreateSection("Preferences")
 main:CreateToggle({
