@@ -1,29 +1,29 @@
--- reefFish UI Lib v0.6.0-alpha
+-- reefFish UI Lib v0.6.1-alpha
 -- MIT License | Console-style Roblox Luau UI
 local Players=game:GetService("Players")
 local UIS=game:GetService("UserInputService")
 local RunService=game:GetService("RunService")
 local HttpService=game:GetService("HttpService")
 local TweenService=game:GetService("TweenService")
-local Lib={Version="0.6.0-alpha"}
+local Lib={Version="0.6.1-alpha"}
 -- Public artwork source. Roblox UI requires a Roblox image asset ID at runtime.
 Lib.IconSource="https://raw.githubusercontent.com/d4nkduck/reefFish-UI-Lib/main/assets/reefFish-icon.png"
 Lib.DefaultIconAsset=nil
 -- Foundation tokens: neutral surfaces and a separate optional accent/rain layer.
 local Design={
  space={xs=4,sm=8,md=12,lg=16,xl=20},
- radius={small=5,control=7,surface=10,window=13},
- type={caption=10,label=12,body=13,section=11,title=17},
- height={header=52,footer=25,button=40,toggle=44,slider=60,dropdown=70,input=68}
+ radius={small=7,control=10,surface=13,window=17},
+ type={caption=11,label=12,body=14,section=12,title=18},
+ height={header=58,footer=28,button=42,toggle=46,slider=62,dropdown=72,input=70}
 }
 Lib.Design=Design
 local palettes={
  Aero={
-  bg=Color3.fromRGB(223,243,249),panel=Color3.fromRGB(246,253,253),
-  raised=Color3.fromRGB(202,232,244),stroke=Color3.fromRGB(133,185,204),
-  border=Color3.fromRGB(47,149,188),ink=Color3.fromRGB(21,101,142),
-  accent=Color3.fromRGB(28,150,187),text=Color3.fromRGB(27,67,82),
-  muted=Color3.fromRGB(92,131,148),danger=Color3.fromRGB(198,73,94)
+  bg=Color3.fromRGB(227,244,249),panel=Color3.fromRGB(251,254,255),
+  raised=Color3.fromRGB(235,247,251),stroke=Color3.fromRGB(146,194,209),
+  border=Color3.fromRGB(43,136,177),ink=Color3.fromRGB(19,84,111),
+  accent=Color3.fromRGB(14,140,183),text=Color3.fromRGB(23,63,81),
+  muted=Color3.fromRGB(77,119,137),danger=Color3.fromRGB(184,77,91)
  },
  MatrixInverse={
   bg=Color3.fromRGB(13,17,21),panel=Color3.fromRGB(22,28,33),
@@ -251,27 +251,28 @@ end
 -- Aero glass is drawn with native gradients. Old themes disable these layers.
 -- No blur service, textures, external assets or extra render loops.
 local AeroGlass={
- shell={{245,255,255},{130,217,238},{43,151,190}},
- window={{254,255,255},{232,250,251},{202,235,243}},
- header={{247,255,255},{175,233,247},{89,191,218}},
- nav={{231,250,251},{197,233,244},{175,219,237}},
- page={{250,255,255},{236,249,250},{221,241,248}},
- panel={{255,255,255},{246,253,253},{224,244,247}},
- raised={{246,255,255},{217,241,251},{180,221,238}},
- selected={{231,255,253},{137,222,236},{65,173,205}},
- primary={{180,245,244},{65,194,213},{18,135,181}},
- danger={{255,220,223},{229,128,144},{187,70,99}},
- fill={{180,247,222},{69,198,179},{25,154,172}},
- footer={{233,250,250},{210,240,247},{178,223,235}}
+ shell={{223,251,255},{101,192,224},{38,119,169}},
+ window={{255,255,255},{246,253,255},{215,238,248}},
+ header={{229,253,255},{140,213,239},{66,162,207}},
+ nav={{202,241,249},{157,213,235},{110,181,216}},
+ page={{255,255,255},{250,254,255},{236,248,252}},
+ panel={{255,255,255},{251,254,255},{240,251,254}},
+ raised={{255,255,255},{241,253,255},{205,234,245}},
+ action={{255,255,255},{246,254,255},{218,242,250}},
+ selected={{250,255,255},{193,243,251},{141,212,234}},
+ primary={{201,252,247},{92,206,222},{14,135,183}},
+ danger={{255,232,234},{240,153,166},{190,79,99}},
+ fill={{202,253,242},{90,218,193},{24,150,177}},
+ footer={{245,254,255},{218,242,250},{178,222,239}}
 }
 local function glassSequence(stops)
  local first,middle,last=stops[1],stops[2],stops[3]
  local function rgb(v)return Color3.fromRGB(v[1],v[2],v[3])end
+ -- Continuous tint. The old hard stop made every control look striped.
  return ColorSequence.new({
   ColorSequenceKeypoint.new(0,rgb(first)),
-  ColorSequenceKeypoint.new(.43,rgb(middle)),
-  ColorSequenceKeypoint.new(.51,rgb(last)),
-  ColorSequenceKeypoint.new(1,rgb(middle))
+  ColorSequenceKeypoint.new(.50,rgb(middle)),
+  ColorSequenceKeypoint.new(1,rgb(last))
  })
 end
 function Window:_aero(obj,kind,rounded)
@@ -299,6 +300,7 @@ function Window:_refreshAero()
    table.remove(self._aeroSkins,i)
   else
    item.gradient.Enabled=on
+   if item.kind=="action" then item.obj.Visible=on end
    if item.kind=="tab" and on then
     item.gradient.Color=glassSequence(AeroGlass[(self.active and item.obj==self.active.button) and "selected" or "raised"])
    end
@@ -313,9 +315,21 @@ function Window:_refreshAero()
    or ("reefFish UI  ·  "..Lib.Version)
  end
  if self._aeroBubbles then self._aeroBubbles.Visible=on end
+ if self._aeroShadow then self._aeroShadow.Visible=on end
  if self._aeroFooter then self._aeroFooter.Visible=on end
  if self.content then self.content.BackgroundTransparency=on and 0 or 1 end
  if self._aeroNavMark then self._aeroNavMark.Visible=on end
+ if self._aeroNavCaption then
+  self._aeroNavCaption.Visible=on and not self._compactNav
+ end
+ for _,tab in ipairs(self.tabs) do
+  local selected=self.active==tab
+  if tab._aeroEdge then
+   tab._aeroEdge.Enabled=on
+   tab._aeroEdge.Transparency=selected and .26 or .86
+  end
+  tab.button.BackgroundTransparency=on and (selected and 0 or .24) or 0
+ end
 end
 function Window:_refreshChrome()
  if self.root and self.root.Parent then
@@ -531,6 +545,12 @@ function Window:_viewport()
  local camera=workspace.CurrentCamera
  return camera and camera.ViewportSize or Vector2.new(1280,720)
 end
+function Window:_syncAeroShadow()
+ if not (self._aeroShadow and self.root) then return end
+ local pos=self.root.Position
+ self._aeroShadow.Position=UDim2.new(pos.X.Scale,pos.X.Offset+5,pos.Y.Scale,pos.Y.Offset+8)
+ self._aeroShadow.Size=self.root.Size
+end
 function Window:_clampPosition()
  if self.destroyed or not self.root then return end
  local viewport=self:_viewport()
@@ -544,6 +564,7 @@ function Window:_clampPosition()
   math.floor(math.clamp(x,margin,maxX)+.5),
   math.floor(math.clamp(y,margin,maxY)+.5)
  )
+ self:_syncAeroShadow()
 end
 function Window:_layout()
  if self.destroyed or not self.root then return end
@@ -555,9 +576,13 @@ function Window:_layout()
  self.height=math.clamp(self.requestedHeight,math.min(250,maxHeight),maxHeight)
  local shownHeight=self.minimized and (Design.height.header+self.borderThickness*2) or self.height
  self.root.Size=UDim2.fromOffset(self.width,shownHeight)
+ self:_syncAeroShadow()
  if self.nav and self.content then
   local compact=self.width<420
   self._compactNav=compact
+  if self._aeroNavCaption then
+   self._aeroNavCaption.Visible=self.themeName=="Aero" and not compact
+  end
   if compact then
    -- Mobile: horizontal, scrollable tab rail rather than a narrow sidebar.
    self.nav.Position=UDim2.fromOffset(0,0)
@@ -596,7 +621,7 @@ function Window:_layout()
    end
   end
   for _,tab in ipairs(self.tabs) do
-   tab.button.Size=compact and UDim2.fromOffset(124,36) or UDim2.new(1,-10,0,36)
+   tab.button.Size=compact and UDim2.fromOffset(128,39) or UDim2.new(1,-10,0,39)
   end
  end
  if self._resizeGrip then self._resizeGrip.Visible=not self.minimized end
@@ -636,7 +661,7 @@ function Window:SelectTab(tab)
   local selected=t==tab
   t.page.Visible=selected
   t.button.BackgroundColor3=selected and self.colors.raised or self.colors.bg
-  t.button.TextColor3=selected and self.colors.text or self.colors.muted
+  t.button.TextColor3=selected and self.colors.text or (self.themeName=="Aero" and self.colors.text or self.colors.muted)
   t.button.Font=selected and Enum.Font.GothamBold or Enum.Font.GothamMedium
   if t.indicator then t.indicator.Visible=selected end
  end
@@ -850,7 +875,7 @@ function Window:CreateTab(opts)
  local iconId=imageAsset(type(opts)=="table" and opts.Icon or nil)
  local button=make("TextButton",{
   Text=(iconId and "       " or "  ")..tostring(name),LayoutOrder=#self.tabs+1,
-  Size=self._compactNav and UDim2.fromOffset(124,36) or UDim2.new(1,-10,0,36),
+  Size=self._compactNav and UDim2.fromOffset(128,39) or UDim2.new(1,-10,0,39),
   Font=Enum.Font.GothamMedium,TextSize=Design.type.body,
   TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,
   BorderSizePixel=0,AutoButtonColor=false
@@ -866,7 +891,7 @@ function Window:CreateTab(opts)
   pcall(function()iconLabel.ResampleMode=Enum.ResamplerMode.Pixelated end)
  end
  local indicator=make("Frame",{
-  Position=UDim2.fromOffset(0,8),Size=UDim2.fromOffset(3,20),
+  Position=UDim2.fromOffset(1,11),Size=UDim2.fromOffset(3,17),
   BorderSizePixel=0,Visible=false,Active=false
  },button)
  round(indicator,2)
@@ -904,7 +929,11 @@ function Window:CreateTab(opts)
  end
  self:_theme(button,"TextColor3","muted")
  self:_theme(button,"BackgroundColor3","bg")
- self:_aero(button,"tab",12)
+ self:_aero(button,"tab",13)
+ t._aeroEdge=make("UIStroke",{
+  Color=Color3.fromRGB(255,255,255),Thickness=1,
+  Transparency=.86,Enabled=self.themeName=="Aero"
+ },button)
  self.tabs[#self.tabs+1]=t
  self._connections[#self._connections+1]=button.MouseButton1Click:Connect(function()self:SelectTab(t)end)
  self._connections[#self._connections+1]=button.MouseEnter:Connect(function()
@@ -946,7 +975,7 @@ function Tab:_base(height,searchLabel)
   -- A single section surface holds related settings, with quiet row separators.
   local separator=make("Frame",{
    Position=UDim2.new(0,0,1,-1),Size=UDim2.new(1,0,0,1),
-   BorderSizePixel=0,BackgroundTransparency=.68,Active=false
+   BorderSizePixel=0,BackgroundTransparency=.83,Active=false
   },frame)
   w:_theme(separator,"BackgroundColor3","stroke")
  end
@@ -987,7 +1016,7 @@ function Tab:CreateSection(name)
  self._layoutOrder+=1
  -- Explicit height avoids nested AutomaticSize cycles.
  local group=make("Frame",{
-  Size=UDim2.new(1,-4,0,8),
+  Size=UDim2.new(1,-4,0,16),
   AutomaticSize=Enum.AutomaticSize.None,
   BackgroundTransparency=0,BorderSizePixel=0,
   LayoutOrder=self._layoutOrder
@@ -998,15 +1027,15 @@ function Tab:CreateSection(name)
  local border=make("UIStroke",{Thickness=1,Transparency=.62},group)
  w:_theme(border,"Color","stroke")
  make("UIPadding",{
-  PaddingLeft=UDim.new(0,8),PaddingRight=UDim.new(0,8),
-  PaddingTop=UDim.new(0,4),PaddingBottom=UDim.new(0,4)
+  PaddingLeft=UDim.new(0,11),PaddingRight=UDim.new(0,11),
+  PaddingTop=UDim.new(0,8),PaddingBottom=UDim.new(0,8)
  },group)
  local groupLayout=make("UIListLayout",{
-  Padding=UDim.new(0,0),SortOrder=Enum.SortOrder.LayoutOrder
+  Padding=UDim.new(0,2),SortOrder=Enum.SortOrder.LayoutOrder
  },group)
  local function updateGroupHeight()
   if not group.Parent then return end
-  local required=math.max(8,math.ceil(groupLayout.AbsoluteContentSize.Y)+8)
+  local required=math.max(16,math.ceil(groupLayout.AbsoluteContentSize.Y)+16)
   if group.Size.Y.Offset~=required then
    group.Size=UDim2.new(1,-4,0,required)
   end
@@ -1080,6 +1109,22 @@ function Tab:CreateButton(o)
   round(f,Design.radius.control)
   w:_theme(f,"BackgroundColor3",variant=="primary" and "accent" or "danger")
   w:_aero(f,variant=="primary" and "primary" or "danger",14)
+ end
+ -- Secondary actions need a visible hit surface, not just text on the panel.
+ -- Keep this surface Aero-only; older themes retain their original row style.
+ if not colored and f.Parent~=self.page then
+  local action=make("Frame",{
+   Name="AeroActionSurface",Position=UDim2.fromOffset(3,3),
+   Size=UDim2.new(1,-6,1,-6),BorderSizePixel=0,
+   BackgroundColor3=Color3.fromRGB(248,254,255),
+   Visible=w.themeName=="Aero",Active=false
+  },f)
+  round(action,11)
+  w:_aero(action,"action",11)
+  make("UIStroke",{
+   Color=Color3.fromRGB(168,207,219),
+   Transparency=.55,Thickness=1
+  },action)
  end
  local b=make("TextButton",{
   Size=UDim2.fromScale(1,1),BackgroundTransparency=1,AutoButtonColor=false,
@@ -1446,13 +1491,16 @@ function Tab:CreateDropdown(o)
   BorderSizePixel=0,AutoButtonColor=false
  },f)
  round(b,Design.radius.control)
+ make("UIPadding",{
+  PaddingLeft=UDim.new(0,12),PaddingRight=UDim.new(0,34)
+ },b)
  w:_theme(b,"TextColor3","text")
  w:_theme(b,"BackgroundColor3","raised")
  w:_aero(b,"raised",11)
  local fieldStroke=make("UIStroke",{Thickness=1,Transparency=.55},b)
  w:_theme(fieldStroke,"Color","stroke")
  local chevron=make("TextLabel",{
-  Text="⌄",BackgroundTransparency=1,Size=UDim2.fromOffset(18,28),
+  Text="v",BackgroundTransparency=1,Size=UDim2.fromOffset(18,28),
   Position=UDim2.new(1,-37,0,32),Font=Enum.Font.GothamBold,TextSize=15
  },f)
  w:_theme(chevron,"TextColor3","muted")
@@ -1754,7 +1802,7 @@ function Tab:CreateParagraph(o)
   AutomaticSize=autoHeight and Enum.AutomaticSize.Y or Enum.AutomaticSize.None,
   BackgroundTransparency=1,TextXAlignment=Enum.TextXAlignment.Left,
   TextYAlignment=Enum.TextYAlignment.Top,TextWrapped=true,
-  Font=Enum.Font.Gotham,TextSize=Design.type.label,Text=tostring(o.Content or "")
+  Font=Enum.Font.Gotham,TextSize=Design.type.body,Text=tostring(o.Content or "")
  },f)
  w:_theme(content,"TextColor3","muted")
  local function updateHeight()
@@ -2404,8 +2452,8 @@ function Lib:CreateWindow(o)
  local player=Players.LocalPlayer
  assert(player,"reefFish must run in a client LocalScript")
  local colors=table.clone(palettes[o.Theme] or palettes.Aero)
- local initialWidth=math.max(330,o.Size and o.Size.X.Offset or 600)
- local initialHeight=math.max(250,o.Size and o.Size.Y.Offset or 420)
+ local initialWidth=math.max(330,o.Size and o.Size.X.Offset or 640)
+ local initialHeight=math.max(250,o.Size and o.Size.Y.Offset or 450)
  local w=setmetatable({
   width=initialWidth,height=initialHeight,
   requestedWidth=initialWidth,requestedHeight=initialHeight,
@@ -2437,6 +2485,17 @@ function Lib:CreateWindow(o)
  w._registry=registry
  registry.__reefFishWindow=w
  w.screen=make("ScreenGui",{Name="reefFishUI",ResetOnSpawn=false,IgnoreGuiInset=true,ZIndexBehavior=Enum.ZIndexBehavior.Sibling},parent)
+ -- A single soft silhouette gives the window depth without blur or per-frame effects.
+ w._aeroShadow=make("Frame",{
+  Name="AeroShadow",Size=UDim2.fromOffset(w.width,w.height),
+  Position=UDim2.new(.5,-w.width/2+5,.5,-w.height/2+8),
+  BackgroundColor3=Color3.fromRGB(8,54,81),BackgroundTransparency=.54,
+  BorderSizePixel=0,Active=false,Visible=w.themeName=="Aero",ZIndex=1
+ },w.screen)
+ round(w._aeroShadow,24)
+ make("UIStroke",{
+  Thickness=7,Transparency=.85,Color=Color3.fromRGB(5,44,65)
+ },w._aeroShadow)
  w.root=make("Frame",{Size=UDim2.fromOffset(w.width,w.height),Position=UDim2.new(.5,-w.width/2,.5,-w.height/2),BorderSizePixel=0,ClipsDescendants=true},w.screen)
  w:_theme(w.root,"BackgroundColor3","stroke")
  round(w.root,Design.radius.window)
@@ -2458,35 +2517,34 @@ function Lib:CreateWindow(o)
  w:_theme(headerLine,"BackgroundColor3","stroke")
  w:_theme(top,"BackgroundColor3","panel")
  w:_aero(top,"header")
- -- Reflections and bubbles are static, clipped to the header.
+ -- One restrained highlight is enough. The large decorative circles
+ -- from the first Aero pass made the title bar look busy.
  local highlights=make("Frame",{
   Name="AeroHeaderHighlights",Size=UDim2.fromScale(1,1),
   BackgroundTransparency=1,BorderSizePixel=0,Active=false,
   Visible=w.themeName=="Aero",ZIndex=6
  },top)
  w._aeroBubbles=highlights
- make("Frame",{
-  Size=UDim2.new(1,0,0,2),Position=UDim2.fromOffset(0,1),
-  BorderSizePixel=0,BackgroundColor3=Color3.fromRGB(255,255,255),
-  BackgroundTransparency=.25,Active=false,ZIndex=6
+ local reflection=make("Frame",{
+  Name="Reflection",Position=UDim2.fromOffset(8,3),
+  Size=UDim2.new(1,-16,0,18),
+  BackgroundColor3=Color3.fromRGB(255,255,255),
+  BackgroundTransparency=.84,BorderSizePixel=0,Active=false,ZIndex=6
  },highlights)
- for _,bubble in ipairs({
-  {x=-206,y=-20,r=68,t=.68},{x=-262,y=12,r=29,t=.63},
-  {x=-312,y=-12,r=19,t=.58}
- }) do
-  local orb=make("Frame",{
-   Position=UDim2.new(1,bubble.x,0,bubble.y),
-   Size=UDim2.fromOffset(bubble.r,bubble.r),
-   BackgroundColor3=Color3.fromRGB(248,255,255),
-   BackgroundTransparency=bubble.t,Active=false,
-   BorderSizePixel=0,ZIndex=6
-  },highlights)
-  round(orb,bubble.r)
-  make("UIStroke",{
-   Color=Color3.fromRGB(255,255,255),Thickness=1,
-   Transparency=.65
-  },orb)
- end
+ round(reflection,12)
+ make("UIGradient",{
+  Rotation=0,Transparency=NumberSequence.new({
+   NumberSequenceKeypoint.new(0,.04),
+   NumberSequenceKeypoint.new(.58,.16),
+   NumberSequenceKeypoint.new(1,1)
+  })
+ },reflection)
+ make("Frame",{
+  Name="EdgeLight",Size=UDim2.new(1,0,0,1),
+  Position=UDim2.fromOffset(0,0),
+  BackgroundColor3=Color3.fromRGB(255,255,255),
+  BackgroundTransparency=.16,BorderSizePixel=0,Active=false,ZIndex=6
+ },highlights)
  -- No substitute dot logo. A Roblox-hosted image asset can show the fish artwork.
  local fish=make("ImageLabel",{
   Name="ReefFishIcon",BackgroundTransparency=1,BorderSizePixel=0,
@@ -2523,17 +2581,17 @@ function Lib:CreateWindow(o)
  w._subtitle=subtitle
  w:SetIcon(o.Icon or o.IconAsset or Lib.DefaultIconAsset)
  local searchBtn=make("TextButton",{
-  Name="SearchSettings",Text="⌕",Size=UDim2.fromOffset(30,28),
-  Position=UDim2.new(1,-111,0,11),BorderSizePixel=0,
-  Font=Enum.Font.GothamBold,TextSize=19,ZIndex=7,AutoButtonColor=false
+  Name="SearchSettings",Text="Find",Size=UDim2.fromOffset(42,29),
+  Position=UDim2.new(1,-123,0,14),BorderSizePixel=0,
+  Font=Enum.Font.GothamMedium,TextSize=12,ZIndex=7,AutoButtonColor=false
  },top)
  w._searchBtn=searchBtn
  local min=make("TextButton",{
-  Text="−",Size=UDim2.fromOffset(30,28),Position=UDim2.new(1,-76,0,11),
+  Text="-",Size=UDim2.fromOffset(30,29),Position=UDim2.new(1,-76,0,14),
   BorderSizePixel=0,Font=Enum.Font.GothamBold,TextSize=18,ZIndex=7,AutoButtonColor=false
  },top)
  local close=make("TextButton",{
-  Text="×",Size=UDim2.fromOffset(30,28),Position=UDim2.new(1,-41,0,11),
+  Text="X",Size=UDim2.fromOffset(30,29),Position=UDim2.new(1,-41,0,14),
   BorderSizePixel=0,Font=Enum.Font.GothamBold,TextSize=18,ZIndex=7,AutoButtonColor=false
  },top)
  for _,b in ipairs({searchBtn,min,close}) do
@@ -2555,7 +2613,16 @@ function Lib:CreateWindow(o)
   PaddingTop=UDim.new(0,12),PaddingLeft=UDim.new(0,8),
   PaddingRight=UDim.new(0,5),PaddingBottom=UDim.new(0,8)
  },w.nav)
- w._navLayout=make("UIListLayout",{Padding=UDim.new(0,5),SortOrder=Enum.SortOrder.LayoutOrder},w.nav)
+ w._navLayout=make("UIListLayout",{Padding=UDim.new(0,7),SortOrder=Enum.SortOrder.LayoutOrder},w.nav)
+ w._aeroNavCaption=make("TextLabel",{
+  Name="AeroNavCaption",LayoutOrder=0,
+  Size=UDim2.new(1,-9,0,18),
+  BackgroundTransparency=1,Text="  MENU",
+  TextXAlignment=Enum.TextXAlignment.Left,
+  Font=Enum.Font.GothamBold,TextSize=10,
+  Visible=w.themeName=="Aero",ZIndex=7
+ },w.nav)
+ w:_theme(w._aeroNavCaption,"TextColor3","text")
  local navDivider=make("Frame",{
   Size=UDim2.new(0,1,1,0),Position=UDim2.new(.26,0,0,0),
   BorderSizePixel=0,ZIndex=7,Active=false
@@ -2569,22 +2636,22 @@ function Lib:CreateWindow(o)
  w:_theme(w.content,"BackgroundColor3","panel")
  w:_aero(w.content,"page")
  local footer=make("Frame",{
-  Name="AeroStatusBar",Position=UDim2.new(0,0,1,-26),
-  Size=UDim2.new(1,0,0,26),BorderSizePixel=0,Active=false,
+  Name="AeroStatusBar",Position=UDim2.new(0,0,1,-29),
+  Size=UDim2.new(1,0,0,29),BorderSizePixel=0,Active=false,
   Visible=w.themeName=="Aero",ZIndex=5
  },inner)
  w:_theme(footer,"BackgroundColor3","raised")
  w:_aero(footer,"footer")
  w._aeroFooter=footer
  w._status=make("TextLabel",{
-  Text="Ready",Position=UDim2.new(0,14,1,-25),
-  Size=UDim2.new(1,-28,0,23),BackgroundTransparency=1,
+  Text="Ready",Position=UDim2.new(0,16,1,-27),
+  Size=UDim2.new(1,-32,0,25),BackgroundTransparency=1,
   TextXAlignment=Enum.TextXAlignment.Left,Font=Enum.Font.Gotham,
   TextSize=Design.type.caption,ZIndex=6
  },inner)
  w:_theme(w._status,"TextColor3","muted")
  local statusLight=make("Frame",{
-  Name="ConnectionLight",Position=UDim2.new(0,4,1,-16),
+  Name="ConnectionLight",Position=UDim2.new(0,4,1,-18),
   Size=UDim2.fromOffset(7,7),BorderSizePixel=0,Active=false,
   Visible=w.themeName=="Aero",ZIndex=8
  },inner)
