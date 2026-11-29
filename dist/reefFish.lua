@@ -1,11 +1,11 @@
--- reefFish UI Lib v0.5.0-alpha
+-- reefFish UI Lib v0.6.0-alpha
 -- MIT License | Console-style Roblox Luau UI
 local Players=game:GetService("Players")
 local UIS=game:GetService("UserInputService")
 local RunService=game:GetService("RunService")
 local HttpService=game:GetService("HttpService")
 local TweenService=game:GetService("TweenService")
-local Lib={Version="0.5.0-alpha"}
+local Lib={Version="0.6.0-alpha"}
 -- Public artwork source. Roblox UI requires a Roblox image asset ID at runtime.
 Lib.IconSource="https://raw.githubusercontent.com/d4nkduck/reefFish-UI-Lib/main/assets/reefFish-icon.png"
 Lib.DefaultIconAsset=nil
@@ -18,6 +18,13 @@ local Design={
 }
 Lib.Design=Design
 local palettes={
+ Aero={
+  bg=Color3.fromRGB(223,243,249),panel=Color3.fromRGB(246,253,253),
+  raised=Color3.fromRGB(202,232,244),stroke=Color3.fromRGB(133,185,204),
+  border=Color3.fromRGB(47,149,188),ink=Color3.fromRGB(21,101,142),
+  accent=Color3.fromRGB(28,150,187),text=Color3.fromRGB(27,67,82),
+  muted=Color3.fromRGB(92,131,148),danger=Color3.fromRGB(198,73,94)
+ },
  MatrixInverse={
   bg=Color3.fromRGB(13,17,21),panel=Color3.fromRGB(22,28,33),
   raised=Color3.fromRGB(31,39,45),stroke=Color3.fromRGB(49,61,68),
@@ -241,9 +248,78 @@ function Window:_theme(obj,property,token)
  end
  obj[property]=self.colors[token]
 end
+-- Aero glass is drawn with native gradients. Old themes disable these layers.
+-- No blur service, textures, external assets or extra render loops.
+local AeroGlass={
+ shell={{245,255,255},{130,217,238},{43,151,190}},
+ window={{254,255,255},{232,250,251},{202,235,243}},
+ header={{247,255,255},{175,233,247},{89,191,218}},
+ nav={{231,250,251},{197,233,244},{175,219,237}},
+ page={{250,255,255},{236,249,250},{221,241,248}},
+ panel={{255,255,255},{246,253,253},{224,244,247}},
+ raised={{246,255,255},{217,241,251},{180,221,238}},
+ selected={{231,255,253},{137,222,236},{65,173,205}},
+ primary={{180,245,244},{65,194,213},{18,135,181}},
+ danger={{255,220,223},{229,128,144},{187,70,99}},
+ fill={{180,247,222},{69,198,179},{25,154,172}},
+ footer={{233,250,250},{210,240,247},{178,223,235}}
+}
+local function glassSequence(stops)
+ local first,middle,last=stops[1],stops[2],stops[3]
+ local function rgb(v)return Color3.fromRGB(v[1],v[2],v[3])end
+ return ColorSequence.new({
+  ColorSequenceKeypoint.new(0,rgb(first)),
+  ColorSequenceKeypoint.new(.43,rgb(middle)),
+  ColorSequenceKeypoint.new(.51,rgb(last)),
+  ColorSequenceKeypoint.new(1,rgb(middle))
+ })
+end
+function Window:_aero(obj,kind,rounded)
+ local grad=make("UIGradient",{
+  Name="AeroGlass",Rotation=90,
+  Color=glassSequence(AeroGlass[kind] or AeroGlass.panel),
+  Enabled=self.themeName=="Aero"
+ },obj)
+ local corner=obj:FindFirstChildOfClass("UICorner")
+ local baseRadius=corner and corner.CornerRadius or nil
+ self._aeroSkins[#self._aeroSkins+1]={
+  obj=obj,gradient=grad,kind=kind,
+  corner=corner,originalRadius=baseRadius,aeroRadius=rounded
+ }
+ if rounded and corner and self.themeName=="Aero" then
+  corner.CornerRadius=UDim.new(0,rounded)
+ end
+ return grad
+end
+function Window:_refreshAero()
+ local on=self.themeName=="Aero"
+ for i=#self._aeroSkins,1,-1 do
+  local item=self._aeroSkins[i]
+  if not item.obj.Parent then
+   table.remove(self._aeroSkins,i)
+  else
+   item.gradient.Enabled=on
+   if item.kind=="tab" and on then
+    item.gradient.Color=glassSequence(AeroGlass[(self.active and item.obj==self.active.button) and "selected" or "raised"])
+   end
+   if item.corner and item.originalRadius then
+    item.corner.CornerRadius=(on and item.aeroRadius)
+      and UDim.new(0,item.aeroRadius) or item.originalRadius
+   end
+  end
+ end
+ if self._subtitle then
+  self._subtitle.Text=on and ("reefFish Aero  ·  "..Lib.Version)
+   or ("reefFish UI  ·  "..Lib.Version)
+ end
+ if self._aeroBubbles then self._aeroBubbles.Visible=on end
+ if self._aeroFooter then self._aeroFooter.Visible=on end
+ if self.content then self.content.BackgroundTransparency=on and 0 or 1 end
+ if self._aeroNavMark then self._aeroNavMark.Visible=on end
+end
 function Window:_refreshChrome()
  if self.root and self.root.Parent then
-  self.root.BackgroundColor3=self.rainEnabled and self.colors.border or self.colors.stroke
+  self.root.BackgroundColor3=(self.themeName=="Aero" or self.rainEnabled) and self.colors.border or self.colors.stroke
  end
 end
 function Window:SetTheme(name)
@@ -257,6 +333,7 @@ function Window:SetTheme(name)
  end
  self:_refreshFeedback()
  self:_refreshChrome()
+ self:_refreshAero()
  if self.active then self:SelectTab(self.active) end
  if self._repaintRain then self._repaintRain() end
  self:_markChanged("appearance")
@@ -311,6 +388,7 @@ function Window:Confirm(options)
  },overlay)
  round(panel,Design.radius.surface)
  self:_theme(panel,"BackgroundColor3","panel")
+ self:_aero(panel,"panel",18)
  local edge=make("UIStroke",{Thickness=1,Transparency=.3},panel)
  self:_theme(edge,"Color","stroke")
  local title=make("TextLabel",{
@@ -337,6 +415,7 @@ function Window:Confirm(options)
  round(cancel,Design.radius.control)
  self:_theme(cancel,"TextColor3","text")
  self:_theme(cancel,"BackgroundColor3","raised")
+ self:_aero(cancel,"raised",12)
  local confirm=make("TextButton",{
   Text=tostring(options.ConfirmText or "Confirm"),
   Position=UDim2.new(.5,8,1,-48),Size=UDim2.fromOffset(118,34),
@@ -345,6 +424,7 @@ function Window:Confirm(options)
  },panel)
  round(confirm,Design.radius.control)
  self:_theme(confirm,"BackgroundColor3",options.Danger==true and "danger" or "accent")
+ self:_aero(confirm,options.Danger==true and "danger" or "primary",12)
  self:_theme(confirm,"TextColor3","bg")
  local handle={}
  local selfWindow=self
@@ -390,6 +470,7 @@ function Window:Toast(info)
  },self._toastLayer)
  round(frame,Design.radius.surface)
  self:_theme(frame,"BackgroundColor3","panel")
+ self:_aero(frame,"panel",15)
  local toastStroke=make("UIStroke",{Thickness=1,Transparency=.5},frame)
  self:_theme(toastStroke,"Color","stroke")
  local accentBar=make("Frame",{
@@ -560,6 +641,7 @@ function Window:SelectTab(tab)
   if t.indicator then t.indicator.Visible=selected end
  end
  self.active=tab
+ self:_refreshAero()
 end
 function Window:Destroy()
  if self.destroyed then return end
@@ -592,6 +674,7 @@ function Window:Destroy()
  table.clear(self._bound)
  table.clear(self._boundOwners)
  table.clear(self._feedbackRefresh)
+ table.clear(self._aeroSkins)
  table.clear(self._keybinds)
  table.clear(self._searchItems)
  table.clear(self._connections)
@@ -686,6 +769,7 @@ function Window:OpenSearch(initial)
  },overlay)
  round(panel,Design.radius.surface)
  self:_theme(panel,"BackgroundColor3","panel")
+ self:_aero(panel,"panel",18)
  local outline=make("UIStroke",{Thickness=1,Transparency=.3},panel)
  self:_theme(outline,"Color","stroke")
  local heading=make("TextLabel",{
@@ -820,6 +904,7 @@ function Window:CreateTab(opts)
  end
  self:_theme(button,"TextColor3","muted")
  self:_theme(button,"BackgroundColor3","bg")
+ self:_aero(button,"tab",12)
  self.tabs[#self.tabs+1]=t
  self._connections[#self._connections+1]=button.MouseButton1Click:Connect(function()self:SelectTab(t)end)
  self._connections[#self._connections+1]=button.MouseEnter:Connect(function()
@@ -854,6 +939,7 @@ function Tab:_base(height,searchLabel)
  if not grouped then
   round(frame,Design.radius.surface)
   w:_theme(frame,"BackgroundColor3","panel")
+  w:_aero(frame,"panel",14)
   local edge=make("UIStroke",{Thickness=1,Transparency=.65},frame)
   w:_theme(edge,"Color","stroke")
  else
@@ -908,6 +994,7 @@ function Tab:CreateSection(name)
  },self.page)
  round(group,Design.radius.surface)
  w:_theme(group,"BackgroundColor3","panel")
+ w:_aero(group,"panel",15)
  local border=make("UIStroke",{Thickness=1,Transparency=.62},group)
  w:_theme(border,"Color","stroke")
  make("UIPadding",{
@@ -992,6 +1079,7 @@ function Tab:CreateButton(o)
   f.BackgroundTransparency=0
   round(f,Design.radius.control)
   w:_theme(f,"BackgroundColor3",variant=="primary" and "accent" or "danger")
+  w:_aero(f,variant=="primary" and "primary" or "danger",14)
  end
  local b=make("TextButton",{
   Size=UDim2.fromScale(1,1),BackgroundTransparency=1,AutoButtonColor=false,
@@ -1069,6 +1157,7 @@ function Tab:CreateToggle(o)
   BorderSizePixel=0,BackgroundColor3=w.colors.raised,Active=false
  },f)
  round(track,11)
+ local aeroTrack=w:_aero(track,"raised",11)
  local knob=make("Frame",{
   Size=UDim2.fromOffset(16,16),Position=UDim2.fromOffset(3,3),
   BorderSizePixel=0,BackgroundColor3=w.colors.muted,Active=false
@@ -1077,6 +1166,9 @@ function Tab:CreateToggle(o)
  w:_feedback(b,f)
  local disabled=false
  local function render(animate)
+  if w.themeName=="Aero" then
+   aeroTrack.Color=glassSequence(AeroGlass[value and "fill" or "raised"])
+  end
   local targetColor=value and w.colors.accent or w.colors.raised
   local knobColor=value and w.colors.bg or w.colors.muted
   local targetPosition=UDim2.fromOffset(value and 21 or 3,3)
@@ -1147,9 +1239,11 @@ function Tab:CreateSlider(o)
  },bar)
  w:_theme(track,"BackgroundColor3","raised")
  round(track,3)
+ w:_aero(track,"raised",5)
  local fill=make("Frame",{Size=UDim2.fromScale(0,1),BorderSizePixel=0},track)
  w:_theme(fill,"BackgroundColor3","accent")
  round(fill,3)
+ w:_aero(fill,"fill",4)
  local thumb=make("Frame",{
   AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(0,.5),
   Size=UDim2.fromOffset(12,12),BorderSizePixel=0,Active=false
@@ -1246,11 +1340,13 @@ function Tab:CreateProgressBar(o)
  },f)
  round(track,4)
  w:_theme(track,"BackgroundColor3","raised")
+ w:_aero(track,"raised",5)
  local fill=make("Frame",{
   Size=UDim2.fromScale(0,1),BorderSizePixel=0
  },track)
  round(fill,4)
  w:_theme(fill,"BackgroundColor3","accent")
+ w:_aero(fill,"fill",5)
  local function paint(animate)
   local ratio=math.clamp((value-low)/(high-low),0,1)
   local pct=math.floor(ratio*100+.5)
@@ -1352,6 +1448,7 @@ function Tab:CreateDropdown(o)
  round(b,Design.radius.control)
  w:_theme(b,"TextColor3","text")
  w:_theme(b,"BackgroundColor3","raised")
+ w:_aero(b,"raised",11)
  local fieldStroke=make("UIStroke",{Thickness=1,Transparency=.55},b)
  w:_theme(fieldStroke,"Color","stroke")
  local chevron=make("TextLabel",{
@@ -1585,6 +1682,7 @@ function Tab:CreateInput(o)
  make("UIPadding",{PaddingLeft=UDim.new(0,10),PaddingRight=UDim.new(0,10)},box)
  w:_theme(box,"TextColor3","text")
  w:_theme(box,"BackgroundColor3","raised")
+ w:_aero(box,"raised",11)
  w:_theme(box,"PlaceholderColor3","muted")
  local outline=make("UIStroke",{Thickness=1,Color=w.colors.stroke,Transparency=.42},box)
  local disabled=false
@@ -2305,19 +2403,19 @@ function Lib:CreateWindow(o)
  o=o or {}
  local player=Players.LocalPlayer
  assert(player,"reefFish must run in a client LocalScript")
- local colors=table.clone(palettes[o.Theme] or palettes.MatrixInverse)
+ local colors=table.clone(palettes[o.Theme] or palettes.Aero)
  local initialWidth=math.max(330,o.Size and o.Size.X.Offset or 600)
  local initialHeight=math.max(250,o.Size and o.Size.Y.Offset or 420)
  local w=setmetatable({
   width=initialWidth,height=initialHeight,
   requestedWidth=initialWidth,requestedHeight=initialHeight,
-  colors=colors,themeName=palettes[o.Theme] and o.Theme or "MatrixInverse",
+  colors=colors,themeName=palettes[o.Theme] and o.Theme or "Aero",
   rainEnabled=o.Rain==true,rainDensity=.43,rainSpeed=.25,minimized=false,destroyed=false,
   flags={},tabs={},_bound={},_boundOwners={},_connections={},_feedbackRefresh={},
   _autosaveTargets={},_autosaveDue={},_importing=false,
   _keybinds={},_toasts={},enableToasts=o.Notifications~=false,hidden=false,
   fs=storage(),borderThickness=math.clamp(tonumber(o.BorderThickness) or 4,3,16),
-  _controlConnections={},_searchItems={}
+  _controlConnections={},_searchItems={},_aeroSkins={}
  },Window)
  local requestedKey=o.ToggleKey or "RightShift"
  if typeof(requestedKey)=="EnumItem" then requestedKey=requestedKey.Name end
@@ -2342,18 +2440,53 @@ function Lib:CreateWindow(o)
  w.root=make("Frame",{Size=UDim2.fromOffset(w.width,w.height),Position=UDim2.new(.5,-w.width/2,.5,-w.height/2),BorderSizePixel=0,ClipsDescendants=true},w.screen)
  w:_theme(w.root,"BackgroundColor3","stroke")
  round(w.root,Design.radius.window)
+ w:_aero(w.root,"shell",21)
  local pad=w.borderThickness
  local inner=make("Frame",{Size=UDim2.new(1,-2*pad,1,-2*pad),Position=UDim2.fromOffset(pad,pad),BorderSizePixel=0,ZIndex=5},w.root)
  w:_theme(inner,"BackgroundColor3","bg")
  round(inner,Design.radius.surface)
+ w:_aero(inner,"window",18)
  w.inner=inner
- local top=make("Frame",{Size=UDim2.new(1,0,0,Design.height.header),BorderSizePixel=0,ZIndex=6},inner)
+ local top=make("Frame",{
+  Size=UDim2.new(1,0,0,Design.height.header),
+  BorderSizePixel=0,ZIndex=6,ClipsDescendants=true
+ },inner)
  local headerLine=make("Frame",{
   Position=UDim2.new(0,0,1,-1),Size=UDim2.new(1,0,0,1),BorderSizePixel=0,
   BackgroundTransparency=.3,ZIndex=7
  },top)
  w:_theme(headerLine,"BackgroundColor3","stroke")
  w:_theme(top,"BackgroundColor3","panel")
+ w:_aero(top,"header")
+ -- Reflections and bubbles are static, clipped to the header.
+ local highlights=make("Frame",{
+  Name="AeroHeaderHighlights",Size=UDim2.fromScale(1,1),
+  BackgroundTransparency=1,BorderSizePixel=0,Active=false,
+  Visible=w.themeName=="Aero",ZIndex=6
+ },top)
+ w._aeroBubbles=highlights
+ make("Frame",{
+  Size=UDim2.new(1,0,0,2),Position=UDim2.fromOffset(0,1),
+  BorderSizePixel=0,BackgroundColor3=Color3.fromRGB(255,255,255),
+  BackgroundTransparency=.25,Active=false,ZIndex=6
+ },highlights)
+ for _,bubble in ipairs({
+  {x=-206,y=-20,r=68,t=.68},{x=-262,y=12,r=29,t=.63},
+  {x=-312,y=-12,r=19,t=.58}
+ }) do
+  local orb=make("Frame",{
+   Position=UDim2.new(1,bubble.x,0,bubble.y),
+   Size=UDim2.fromOffset(bubble.r,bubble.r),
+   BackgroundColor3=Color3.fromRGB(248,255,255),
+   BackgroundTransparency=bubble.t,Active=false,
+   BorderSizePixel=0,ZIndex=6
+  },highlights)
+  round(orb,bubble.r)
+  make("UIStroke",{
+   Color=Color3.fromRGB(255,255,255),Thickness=1,
+   Transparency=.65
+  },orb)
+ end
  -- No substitute dot logo. A Roblox-hosted image asset can show the fish artwork.
  local fish=make("ImageLabel",{
   Name="ReefFishIcon",BackgroundTransparency=1,BorderSizePixel=0,
@@ -2408,6 +2541,7 @@ function Lib:CreateWindow(o)
   w:_theme(b,"BackgroundColor3","raised")
   w:_theme(b,"TextColor3","text")
   w:_feedback(b,b,"raised")
+  w:_aero(b,"raised",11)
  end
  w.body=make("Frame",{Position=UDim2.fromOffset(0,Design.height.header),Size=UDim2.new(1,0,1,-(Design.height.header+Design.height.footer)),BackgroundTransparency=1,ZIndex=6},inner)
  w.nav=make("ScrollingFrame",{
@@ -2416,6 +2550,7 @@ function Lib:CreateWindow(o)
   AutomaticCanvasSize=Enum.AutomaticSize.Y,ZIndex=6
  },w.body)
  w:_theme(w.nav,"BackgroundColor3","bg")
+ w:_aero(w.nav,"nav")
  w._navPadding=make("UIPadding",{
   PaddingTop=UDim.new(0,12),PaddingLeft=UDim.new(0,8),
   PaddingRight=UDim.new(0,5),PaddingBottom=UDim.new(0,8)
@@ -2429,8 +2564,18 @@ function Lib:CreateWindow(o)
  w:_theme(navDivider,"BackgroundColor3","raised")
  w.content=make("Frame",{
   Size=UDim2.new(.74,-3,1,0),Position=UDim2.new(.26,3,0,0),
-  BackgroundTransparency=1,ZIndex=6
+  BackgroundTransparency=w.themeName=="Aero" and 0 or 1,ZIndex=6
  },w.body)
+ w:_theme(w.content,"BackgroundColor3","panel")
+ w:_aero(w.content,"page")
+ local footer=make("Frame",{
+  Name="AeroStatusBar",Position=UDim2.new(0,0,1,-26),
+  Size=UDim2.new(1,0,0,26),BorderSizePixel=0,Active=false,
+  Visible=w.themeName=="Aero",ZIndex=5
+ },inner)
+ w:_theme(footer,"BackgroundColor3","raised")
+ w:_aero(footer,"footer")
+ w._aeroFooter=footer
  w._status=make("TextLabel",{
   Text="Ready",Position=UDim2.new(0,14,1,-25),
   Size=UDim2.new(1,-28,0,23),BackgroundTransparency=1,
@@ -2438,6 +2583,14 @@ function Lib:CreateWindow(o)
   TextSize=Design.type.caption,ZIndex=6
  },inner)
  w:_theme(w._status,"TextColor3","muted")
+ local statusLight=make("Frame",{
+  Name="ConnectionLight",Position=UDim2.new(0,4,1,-16),
+  Size=UDim2.fromOffset(7,7),BorderSizePixel=0,Active=false,
+  Visible=w.themeName=="Aero",ZIndex=8
+ },inner)
+ round(statusLight,7)
+ w:_theme(statusLight,"BackgroundColor3","accent")
+ w._aeroNavMark=statusLight
  w._resizeGrip=make("TextButton",{
   Name="ResizeGrip",Size=UDim2.fromOffset(24,24),
   Position=UDim2.new(1,-24,1,-24),
@@ -2713,7 +2866,7 @@ function Lib:CreateWindow(o)
   local appearance=w:CreateTab({Name="Appearance"})
   appearance:CreateSection("Theme & display")
   local theme=appearance:CreateDropdown({
-   Name="Theme",Options={"MatrixInverse","ClassicCRT","AmberTerminal","IceConsole","Monochrome"},
+   Name="Theme",Options={"Aero","MatrixInverse","ClassicCRT","AmberTerminal","IceConsole","Monochrome"},
    Default=w.themeName,Callback=function(value)w:SetTheme(value)end
   })
   local accentPicker=appearance:CreateColorPicker({
