@@ -384,6 +384,7 @@ function Window:Confirm(options)
  },overlay)
  round(panel,Design.radius.surface)
  self:_theme(panel,"BackgroundColor3","panel")
+ self:_aero(panel,"panel",18)
  local edge=make("UIStroke",{Thickness=1,Transparency=.3},panel)
  self:_theme(edge,"Color","stroke")
  local title=make("TextLabel",{
@@ -410,6 +411,7 @@ function Window:Confirm(options)
  round(cancel,Design.radius.control)
  self:_theme(cancel,"TextColor3","text")
  self:_theme(cancel,"BackgroundColor3","raised")
+ self:_aero(cancel,"raised",12)
  local confirm=make("TextButton",{
   Text=tostring(options.ConfirmText or "Confirm"),
   Position=UDim2.new(.5,8,1,-48),Size=UDim2.fromOffset(118,34),
@@ -418,6 +420,7 @@ function Window:Confirm(options)
  },panel)
  round(confirm,Design.radius.control)
  self:_theme(confirm,"BackgroundColor3",options.Danger==true and "danger" or "accent")
+ self:_aero(confirm,options.Danger==true and "danger" or "primary",12)
  self:_theme(confirm,"TextColor3","bg")
  local handle={}
  local selfWindow=self
@@ -463,6 +466,7 @@ function Window:Toast(info)
  },self._toastLayer)
  round(frame,Design.radius.surface)
  self:_theme(frame,"BackgroundColor3","panel")
+ self:_aero(frame,"panel",15)
  local toastStroke=make("UIStroke",{Thickness=1,Transparency=.5},frame)
  self:_theme(toastStroke,"Color","stroke")
  local accentBar=make("Frame",{
@@ -666,6 +670,7 @@ function Window:Destroy()
  table.clear(self._bound)
  table.clear(self._boundOwners)
  table.clear(self._feedbackRefresh)
+ table.clear(self._aeroSkins)
  table.clear(self._keybinds)
  table.clear(self._searchItems)
  table.clear(self._connections)
@@ -760,6 +765,7 @@ function Window:OpenSearch(initial)
  },overlay)
  round(panel,Design.radius.surface)
  self:_theme(panel,"BackgroundColor3","panel")
+ self:_aero(panel,"panel",18)
  local outline=make("UIStroke",{Thickness=1,Transparency=.3},panel)
  self:_theme(outline,"Color","stroke")
  local heading=make("TextLabel",{
@@ -1147,6 +1153,7 @@ function Tab:CreateToggle(o)
   BorderSizePixel=0,BackgroundColor3=w.colors.raised,Active=false
  },f)
  round(track,11)
+ local aeroTrack=w:_aero(track,"raised",11)
  local knob=make("Frame",{
   Size=UDim2.fromOffset(16,16),Position=UDim2.fromOffset(3,3),
   BorderSizePixel=0,BackgroundColor3=w.colors.muted,Active=false
@@ -1155,6 +1162,9 @@ function Tab:CreateToggle(o)
  w:_feedback(b,f)
  local disabled=false
  local function render(animate)
+  if w.themeName=="Aero" then
+   aeroTrack.Color=glassSequence(AeroGlass[value and "fill" or "raised"])
+  end
   local targetColor=value and w.colors.accent or w.colors.raised
   local knobColor=value and w.colors.bg or w.colors.muted
   local targetPosition=UDim2.fromOffset(value and 21 or 3,3)
@@ -1326,11 +1336,13 @@ function Tab:CreateProgressBar(o)
  },f)
  round(track,4)
  w:_theme(track,"BackgroundColor3","raised")
+ w:_aero(track,"raised",5)
  local fill=make("Frame",{
   Size=UDim2.fromScale(0,1),BorderSizePixel=0
  },track)
  round(fill,4)
  w:_theme(fill,"BackgroundColor3","accent")
+ w:_aero(fill,"fill",5)
  local function paint(animate)
   local ratio=math.clamp((value-low)/(high-low),0,1)
   local pct=math.floor(ratio*100+.5)
@@ -1666,6 +1678,7 @@ function Tab:CreateInput(o)
  make("UIPadding",{PaddingLeft=UDim.new(0,10),PaddingRight=UDim.new(0,10)},box)
  w:_theme(box,"TextColor3","text")
  w:_theme(box,"BackgroundColor3","raised")
+ w:_aero(box,"raised",11)
  w:_theme(box,"PlaceholderColor3","muted")
  local outline=make("UIStroke",{Thickness=1,Color=w.colors.stroke,Transparency=.42},box)
  local disabled=false
